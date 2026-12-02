@@ -1,0 +1,1898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SupplyShift — Specialist Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #1e293b; }
+
+    .header { background: #0f172a; color: #fff; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .header h1 { font-size: 20px; font-weight: 600; }
+    .header-right { display: flex; align-items: center; gap: 16px; }
+    .refresh-btn { background: #3b82f6; color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .refresh-btn:hover { background: #2563eb; }
+    .refresh-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .cache-info { font-size: 12px; color: #94a3b8; }
+
+    .user-bar { background: #1e293b; padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; }
+    .user-info { display: flex; align-items: center; gap: 10px; color: #e2e8f0; font-size: 13px; }
+    .user-avatar { width: 28px; height: 28px; border-radius: 50%; }
+    .logout-btn { background: transparent; color: #94a3b8; border: 1px solid #475569; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+    .logout-btn:hover { color: #e2e8f0; border-color: #64748b; }
+
+    /* View mode nav — Live vs History */
+    .view-tabs { background: #0f172a; padding: 0 24px; display: flex; gap: 0; border-bottom: 1px solid #1e293b; }
+    .view-tab { padding: 10px 20px; font-size: 13px; font-weight: 600; color: #94a3b8; cursor: pointer; border: none; background: none; border-bottom: 3px solid transparent; margin-bottom: -1px; letter-spacing: 0.3px; text-transform: uppercase; }
+    .view-tab:hover { color: #cbd5e1; }
+    .view-tab.active { color: #fff; border-bottom-color: #3b82f6; }
+
+    /* History page */
+    .history-page { }
+    .history-header { display: flex; align-items: center; gap: 20px; padding: 16px 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 20px; flex-wrap: wrap; }
+    .history-header label { font-size: 12px; color: #64748b; font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+    .history-header input[type="date"] { padding: 8px 10px; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 6px; font-family: inherit; }
+    .history-header .status-badge { font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 10px; }
+    .status-ok { background: #dcfce7; color: #166534; }
+    .status-polls_incomplete { background: #fef9c3; color: #854d0e; }
+    .status-polls_missing { background: #e2e8f0; color: #475569; }
+    .status-plan_missing { background: #e2e8f0; color: #475569; }
+    .status-reconstructed_plan { background: #ede9fe; color: #6d28d9; }
+    .status-day_in_progress { background: #dbeafe; color: #1e40af; }
+
+    .history-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 24px; }
+    .hero-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 16px; }
+    .hero-card .label { font-size: 11px; font-weight: 600; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 6px; }
+    .hero-card .value { font-size: 24px; font-weight: 700; color: #0f172a; font-variant-numeric: tabular-nums; }
+    .hero-card.loss .value { color: #dc2626; }
+    .hero-card.loss-planning .value { color: #d97706; }
+    .hero-card.fulfilled .value { color: #16a34a; }
+
+    .history-table { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; margin-bottom: 16px; }
+    .history-table th { background: #f1f5f9; padding: 10px 12px; text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .history-table td { padding: 9px 12px; border-bottom: 1px solid #f1f5f9; font-size: 13px; vertical-align: top; }
+    .history-table tr:last-child td { border-bottom: none; }
+    .history-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .history-table .loss-cell.nonzero { font-weight: 700; color: #dc2626; }
+    .history-table .loss-cell.zero { color: #16a34a; }
+    .hubs-grid { display: grid; grid-template-columns: 1fr; gap: 14px; padding: 0 0 12px 0; }
+    .city-section-title.collapsible { cursor: pointer; user-select: none; }
+    .city-section-title.collapsible:hover { background: #f1f5f9; }
+    .hub-card { border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; overflow: hidden; min-width: 0; }
+    .hub-card-header { display: flex; justify-content: space-between; align-items: baseline; padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; gap: 12px; flex-wrap: wrap; }
+    .hub-card-name { font-weight: 700; font-size: 14px; }
+    .hub-card-totals { font-size: 12px; color: #475569; }
+    .hub-card-totals b { color: #0f172a; font-weight: 600; }
+    .hub-card-totals .loss-hot { color: #dc2626; }
+    .hub-card-totals .loss-ok { color: #16a34a; }
+    .hub-card-totals .loss-warn { color: #b45309; }
+    .slot-table { width: 100%; border-collapse: collapse; font-size: 12px; table-layout: auto; }
+    .slot-table th { padding: 6px 8px; text-align: left; background: #f1f5f9; font-weight: 600; color: #334155; border-bottom: 1px solid #e2e8f0; white-space: normal; line-height: 1.25; vertical-align: bottom; }
+    .slot-table th:not(:first-child) { text-align: right; }
+    .slot-table td { padding: 5px 8px; border-bottom: 1px solid #f1f5f9; }
+    .slot-table tr.projected td { background: #fffbeb; color: #78350f; }
+    .slot-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .slot-table .loss-cell.nonzero { font-weight: 700; color: #dc2626; }
+    .slot-table .loss-cell.zero { color: #16a34a; }
+    .date-quick { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .mode-selector { display: flex; gap: 4px; border-bottom: 2px solid #e2e8f0; margin-bottom: 14px; }
+    .mode-chip { font-size: 13px; padding: 8px 16px; border: none; border-bottom: 3px solid transparent; margin-bottom: -2px; background: transparent; cursor: pointer; font-weight: 500; color: #64748b; }
+    .mode-chip.active { color: #0f172a; border-bottom-color: #3b82f6; }
+    .period-label { font-size: 12px; color: #64748b; margin: 6px 0 10px 0; }
+    .rollup-wrap { margin: 14px 0; }
+    .date-chip { font-size: 12px; padding: 5px 12px; border: 1px solid #cbd5e1; background: #fff; border-radius: 14px; cursor: pointer; color: #1e293b; }
+    .date-chip.active { background: #1e293b; color: #fff; border-color: #1e293b; }
+    .city-filter { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 14px 0; }
+    .city-chip { font-size: 12px; padding: 4px 11px; border: 1px solid #e2e8f0; background: #fff; border-radius: 14px; cursor: pointer; color: #334155; }
+    .city-chip.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+    .trend-data-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 12px; }
+    .trend-data-table th { padding: 6px 10px; text-align: left; background: #f1f5f9; font-weight: 600; color: #334155; border-bottom: 1px solid #e2e8f0; }
+    .trend-data-table td { padding: 6px 10px; border-bottom: 1px solid #f1f5f9; }
+    .trend-data-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .trend-data-table tr.city-row { cursor: pointer; }
+    .trend-data-table tr.city-row:hover { background: #f8fafc; }
+    .trend-data-table tr.hub-row-inline td { font-size: 11px; background: #fafafa; }
+    .trend-data-table tr.total td { border-top: 2px solid #cbd5e1; background: #f8fafc; }
+    .trend-data-table .chevron { display: inline-block; color: #94a3b8; transition: transform .1s; }
+    .hub-row.expandable { cursor: pointer; }
+    .hub-row.expandable:hover { background: #f8fafc; }
+    .hub-row .chevron { display: inline-block; color: #94a3b8; margin-right: 6px; transition: transform 0.15s; font-size: 10px; }
+    .hub-row.expanded .chevron { transform: rotate(90deg); }
+    .bucket-detail { background: #fafbfc; }
+    .bucket-detail .inner { padding: 12px 16px; }
+    .bucket-detail table { width: 100%; font-size: 12px; }
+    .bucket-detail th { background: #e2e8f0; padding: 6px 10px; }
+    .bucket-detail td { padding: 5px 10px; }
+    .bucket-detail .missing { color: #94a3b8; font-style: italic; }
+    .absent-list { color: #991b1b; font-size: 12px; margin-top: 4px; }
+    .absent-list .name { background: #fee2e2; padding: 1px 6px; border-radius: 3px; margin-right: 4px; display: inline-block; margin-bottom: 2px; }
+
+    .insufficient-data { color: #94a3b8; font-style: italic; }
+
+    .trend-chart-wrap { background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+    .trend-chart-wrap h3 { font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.3px; }
+    .trend-svg { width: 100%; height: 180px; display: block; }
+    .trend-legend { display: flex; gap: 16px; font-size: 12px; color: #475569; margin-top: 10px; }
+    .trend-legend .swatch { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 4px; vertical-align: middle; }
+
+    .date-tabs { background: #f1f5f9; padding: 0 24px; display: flex; gap: 0; border-bottom: 2px solid #e2e8f0; }
+    .date-tab { padding: 12px 24px; font-size: 14px; font-weight: 500; color: #64748b; cursor: pointer; border: none; background: none; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all 0.15s; }
+    .date-tab:hover { color: #1e293b; background: #e2e8f0; }
+    .date-tab.active { color: #1e293b; border-bottom-color: #3b82f6; font-weight: 600; }
+    .date-tab .date-sub { display: block; font-size: 11px; font-weight: 400; color: #94a3b8; margin-top: 2px; }
+    .date-tab.active .date-sub { color: #64748b; }
+    .date-csv { display: block; margin-top: 4px; font-size: 11px; color: #3b82f6; cursor: pointer; }
+    .date-csv:hover { text-decoration: underline; }
+
+    .alert-banner { background: #7f1d1d; color: #fca5a5; padding: 12px 24px; text-align: center; font-size: 14px; display: none; }
+    .alert-banner.show { display: block; }
+
+    .content { padding: 24px; }
+
+    .token-page { max-width: 560px; margin: 0 auto; padding: 40px 0; }
+    .token-page h2 { font-size: 20px; margin-bottom: 8px; }
+    .token-page p { color: #64748b; font-size: 14px; margin-bottom: 20px; line-height: 1.6; }
+    .token-steps { background: #f1f5f9; border-radius: 8px; padding: 16px 20px; margin-bottom: 20px; }
+    .token-steps ol { padding-left: 20px; font-size: 13px; color: #475569; }
+    .token-steps li { margin-bottom: 8px; line-height: 1.5; }
+    .token-steps code { background: #e2e8f0; padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+    .token-input { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px; font-family: monospace; resize: vertical; min-height: 80px; }
+    .token-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+    .token-submit { background: #3b82f6; color: #fff; border: none; padding: 10px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; margin-top: 12px; }
+    .token-submit:hover { background: #2563eb; }
+    .token-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+    .token-error { color: #dc2626; font-size: 13px; margin-top: 8px; }
+    .token-success { color: #16a34a; font-size: 13px; margin-top: 8px; }
+
+    /* --- Action Panel --- */
+    .action-panel { margin-bottom: 24px; border-radius: 10px; overflow: hidden; border: 2px solid #e2e8f0; }
+    .action-panel-header { background: #1e293b; color: #fff; padding: 12px 20px; display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+    .action-panel-header:hover { background: #334155; }
+    .action-panel-header .chevron { transition: transform 0.2s; font-size: 11px; }
+    .action-panel-header.collapsed .chevron { transform: rotate(-90deg); }
+    .action-panel-title { font-size: 14px; font-weight: 600; flex: 1; }
+    .action-badge { background: #ef4444; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 10px; }
+    .action-panel-body { background: #fff; }
+    .action-panel-body.collapsed { display: none; }
+
+    .action-card { padding: 14px 20px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 14px; }
+    .action-card:last-child { border-bottom: none; }
+
+    .pulse-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; position: relative; }
+    .pulse-dot::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; animation: pulse-ring 1.8s ease-out infinite; }
+    .pulse-dot.green { background: #22c55e; }
+    .pulse-dot.green::after { border: 2px solid #22c55e; }
+    .pulse-dot.yellow { background: #eab308; }
+    .pulse-dot.yellow::after { border: 2px solid #eab308; }
+    .pulse-dot.red { background: #ef4444; }
+    .pulse-dot.red::after { border: 2px solid #ef4444; }
+    .pulse-dot.blue { background: #3b82f6; }
+    .pulse-dot.blue::after { border: 2px solid #3b82f6; }
+    @keyframes pulse-ring { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(2.2); opacity: 0; } }
+
+    .action-content { flex: 1; min-width: 0; }
+    .action-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+    .action-label.recommended { color: #16a34a; }
+    .action-label.suggested { color: #ca8a04; }
+    .action-label.relay { color: #2563eb; }
+    .action-label.inactive { color: #7c3aed; }
+    .action-label.escalate { color: #dc2626; }
+
+    .action-desc { font-size: 13px; font-weight: 500; color: #1e293b; line-height: 1.4; display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .hub-tag { background: #f1f5f9; padding: 2px 8px; border-radius: 4px; font-weight: 600; white-space: nowrap; }
+    .hub-tag.target { background: #fee2e2; color: #991b1b; }
+    .hub-tag.source-green { background: #dcfce7; color: #166534; }
+    .hub-tag.source-yellow { background: #fef9c3; color: #854d0e; }
+    .hub-tag.source-amber { background: #ffedd5; color: #9a3412; }
+    .arrow-icon { color: #94a3b8; }
+    .action-meta { font-size: 11px; color: #94a3b8; margin-top: 2px; }
+    .action-contact { font-weight: 600; }
+    .action-alternates { font-size: 11px; color: #64748b; margin-top: 4px; line-height: 1.5; }
+    .action-alternates .alt-label { font-weight: 600; color: #94a3b8; }
+    .action-alternates .hub-tag { font-size: 10px; padding: 1px 6px; }
+    .action-alternates .alt-item { display: inline; }
+    .action-alternates .alt-sep { color: #cbd5e1; margin: 0 4px; }
+
+    .action-shift-badge { font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }
+    .action-shift-badge.fasting { background: #dbeafe; color: #1e40af; }
+
+    .action-slotouts { font-size: 13px; font-weight: 700; color: #dc2626; white-space: nowrap; flex-shrink: 0; min-width: 50px; text-align: right; }
+
+    .no-actions { padding: 16px 20px; color: #16a34a; font-size: 13px; font-weight: 500; }
+
+    /* City section */
+    .city-section { margin-bottom: 40px; padding-top: 20px; border-top: 3px solid #e2e8f0; }
+    .city-section:first-child { border-top: none; padding-top: 0; }
+    .city-section-title { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .city-section-title h2 { font-size: 22px; font-weight: 700; color: #0f172a; }
+    .city-section-title .pulse-dot { width: 12px; height: 12px; }
+    .city-section-title .city-stats { font-size: 13px; color: #64748b; font-weight: 400; }
+    .city-section-title .total-slotouts { color: #dc2626; font-weight: 600; font-size: 13px; }
+    .city-header { font-size: 14px; font-weight: 500; margin-bottom: 0; padding: 10px 14px; border: 1px solid #e2e8f0; border-radius: 8px; cursor: pointer; display: flex; align-items: center; user-select: none; background: #f8fafc; margin-top: 12px; }
+    .city-header:hover { background: #f1f5f9; }
+    .city-header .chevron { margin-right: 8px; transition: transform 0.2s; font-size: 12px; color: #94a3b8; }
+    .city-header.collapsed .chevron { transform: rotate(-90deg); }
+    .city-header .count { color: #64748b; font-weight: 400; font-size: 13px; margin-left: 8px; }
+    .city-header .total-slotouts { color: #dc2626; font-weight: 600; font-size: 13px; margin-left: 12px; }
+    .city-body { overflow: hidden; transition: max-height 0.3s ease; }
+    .city-body.collapsed { max-height: 0 !important; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th { background: #f1f5f9; padding: 10px 12px; text-align: left; font-weight: 600; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+    td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; }
+    tr:hover td { background: #f8fafc; }
+    .hub-name { font-weight: 500; white-space: nowrap; }
+    .num { text-align: center; font-variant-numeric: tabular-nums; }
+    .util-cell { text-align: center; font-weight: 600; border-radius: 4px; padding: 6px 10px; min-width: 60px; display: inline-block; }
+    .slotout-cell { font-weight: 700; color: #dc2626; }
+    .slotout-zero { color: #16a34a; }
+    .shift-start { border-left: 2px solid #94a3b8 !important; }
+    .shift-end { border-right: 2px solid #94a3b8 !important; }
+
+    .medic-table { width: auto; }
+    .medic-table th { background: #e2e8f0; }
+    .shift-group { background: #e2e8f0 !important; font-size: 12px; border-left: 2px solid #94a3b8; border-right: 2px solid #94a3b8; }
+    tr.has-slotouts td { background: #fff5f5; }
+    tr.has-slotouts:hover td { background: #fee2e2; }
+
+    .loading { text-align: center; padding: 60px; color: #64748b; }
+    .spinner { display: inline-block; width: 32px; height: 32px; border: 3px solid #e2e8f0; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .login-page { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; gap: 24px; }
+    .login-page h2 { font-size: 24px; color: #1e293b; }
+    .login-page p { color: #64748b; font-size: 14px; }
+    .google-btn { background: #fff; border: 1px solid #dadce0; border-radius: 8px; padding: 12px 24px; font-size: 15px; cursor: pointer; display: flex; align-items: center; gap: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); transition: box-shadow 0.2s; }
+    .google-btn:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.15); }
+    .google-btn svg { width: 20px; height: 20px; }
+    .empty-state { text-align: center; padding: 40px; color: #94a3b8; }
+
+    /* Appendix */
+    .appendix { margin-top: 48px; padding-top: 32px; border-top: 2px solid #e2e8f0; }
+    .appendix h2 { font-size: 18px; font-weight: 700; margin-bottom: 24px; }
+    .appendix h3 { font-size: 14px; font-weight: 600; margin: 20px 0 10px; color: #334155; }
+    .appendix table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 20px; }
+    .appendix th { background: #1e293b; color: #fff; padding: 8px 12px; text-align: left; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; font-size: 11px; }
+    .appendix td { padding: 8px 12px; border-bottom: 1px solid #e2e8f0; vertical-align: top; line-height: 1.5; }
+    .appendix tr:nth-child(even) td { background: #f8fafc; }
+    .appendix .note { font-size: 12px; color: #64748b; line-height: 1.6; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>SupplyShift</h1>
+    <div class="header-right">
+      <span class="cache-info" id="cacheInfo"></span>
+      <button class="refresh-btn" id="csvBtn" onclick="downloadCsv()" style="display:none">Download CSV</button>
+      <button class="refresh-btn" id="refreshBtn" onclick="onRefreshClick()" style="display:none">Refresh</button>
+    </div>
+  </div>
+  <div class="user-bar" id="userBar" style="display:none">
+    <div class="user-info" id="userInfo"></div>
+    <button class="logout-btn" onclick="logout()">Sign out</button>
+  </div>
+  <div class="view-tabs" id="viewTabs" style="display:none">
+    <button class="view-tab active" id="viewTabLive" onclick="switchView('live')">Live Dashboard</button>
+    <button class="view-tab" id="viewTabOverbookings" onclick="switchView('overbookings')">Overbookings</button>
+    <button class="view-tab" id="viewTabHistory" onclick="switchView('history')">Preassignment demand loss</button>
+  </div>
+  <div class="date-tabs" id="dateTabs" style="display:none"></div>
+  <div class="alert-banner" id="alertBanner"></div>
+  <div class="content" id="dashboard"></div>
+
+  <!-- Appendix template (static, no user input) -->
+  <template id="appendixTemplate">
+    <div class="appendix">
+      <h2>Appendix: Movement Rules, Metric Formulas &amp; Data Sources</h2>
+
+      <h3>1. Movement Suggestion Rules</h3>
+      <table><thead><tr><th>Rule</th><th>Logic</th><th>Display</th></tr></thead><tbody>
+        <tr><td><strong>Rule 0</strong></td><td>Trigger: hub has slot outs OR &ge;80% utilization (with at least 1 slot). Alerts fire proactively before capacity is fully exhausted.</td><td>Action panel appears for the city</td></tr>
+        <tr><td><strong>Rule 1</strong></td><td>For each triggered hub, check donor hubs in priority order (P0 &rarr; P3). Select the first donor with &lt;80% utilization.</td><td>Action card with source &rarr; target</td></tr>
+        <tr><td><strong>Rule 2</strong></td><td>&gt;80%: skip. 60%-80%: Suggested. &lt;60%: Recommended.</td><td>Yellow dot = Suggested. Green dot = Recommended.</td></tr>
+        <tr><td><strong>Rule 3</strong></td><td>Green for recommended, yellow for suggested.</td><td>Pulsing dot color + label</td></tr>
+        <tr><td><strong>Rule 4</strong></td><td>If no direct donor, check relay (2-hop): X&rarr;Y&rarr;Z where X has &lt;80% util.</td><td>Blue dot, shows full relay path</td></tr>
+        <tr><td><strong>Rule 5</strong></td><td>If no movement/relay, check inactive Specialists in target hub &amp; nearby donor hubs.</td><td>Purple label, "ACTIVATE INACTIVE"</td></tr>
+        <tr><td><strong>Rule 6</strong></td><td>Own hub inactive = green (revoke weekoff). Nearby inactive = yellow.</td><td>Green/Yellow dot</td></tr>
+        <tr><td><strong>Rule 7</strong></td><td>If nothing works, escalate to City Head.</td><td>Red pulsing dot + HMO contact</td></tr>
+      </tbody></table>
+
+      <h3>2. Slot &amp; Utilization Formulas</h3>
+      <table><thead><tr><th>Metric</th><th>Formula</th><th>Notes</th></tr></thead><tbody>
+        <tr><td>Slots per medic</td><td>30-min hub: 5 | 45-min hub: 4</td><td>Hub interval from "Hub List" sheet</td></tr>
+        <tr><td>Total Slots</td><td>Active medics on shift &times; slots/medic</td><td>Only active, not-off, correct shift tag</td></tr>
+        <tr><td>Bookings</td><td>Sum of demand in shift window</td><td>From Scheduler API per-hub</td></tr>
+        <tr><td>Utilization</td><td>Bookings &divide; Slots</td><td>Can exceed 100%</td></tr>
+        <tr><td>Slot Outs</td><td>max(0, Bookings &minus; Slots)</td><td>Bookings exceeding capacity</td></tr>
+        <tr><td>Slot-wise Orders Booked</td><td>Actual scheduler booking slots in 6:30&ndash;9:30</td><td>One column per real demand time the scheduler returns (e.g. 6:30, 6:45, 7:15&hellip;), unioned across the city's hubs. A hub with no slot at a given time shows &ndash;. Columns sum to Booked.</td></tr>
+      </tbody></table>
+
+      <h3>3. Utilization Color Coding</h3>
+      <table><thead><tr><th>Range</th><th>Color</th><th>Meaning</th></tr></thead><tbody>
+        <tr><td>&le;30%</td><td><span style="background:#dcfce7;color:#166534;padding:2px 8px;border-radius:4px;font-weight:600;">Green</span></td><td>Well-staffed, available for donor</td></tr>
+        <tr><td>30%-60%</td><td><span style="background:#fef9c3;color:#854d0e;padding:2px 8px;border-radius:4px;font-weight:600;">Yellow</span></td><td>Adequate staffing</td></tr>
+        <tr><td>60%-80%</td><td><span style="background:#ffedd5;color:#9a3412;padding:2px 8px;border-radius:4px;font-weight:600;">Orange</span></td><td>Busy &mdash; suggested donor only</td></tr>
+        <tr><td>&gt;80%</td><td><span style="background:#fee2e2;color:#991b1b;padding:2px 8px;border-radius:4px;font-weight:600;">Red</span></td><td>Overloaded &mdash; cannot donate</td></tr>
+      </tbody></table>
+
+      <h3>4. Shift Window</h3>
+      <table><thead><tr><th>Shift</th><th>Time (IST)</th><th>Tags</th></tr></thead><tbody>
+        <tr><td>Fasting</td><td>6:30 &ndash; 9:30</td><td>S1, S4 (P1)</td></tr>
+      </tbody></table>
+      <p class="note">The dashboard tracks the Fasting shift only. Movement suggestions and slot-out alerts are generated for Fasting.</p>
+
+      <h3>5. Priority Levels</h3>
+      <table><thead><tr><th>Priority</th><th>Meaning</th></tr></thead><tbody>
+        <tr><td>P0</td><td>Nearest/most-compatible hub &mdash; try first</td></tr>
+        <tr><td>P1</td><td>Second-closest hub</td></tr>
+        <tr><td>P2</td><td>Third option</td></tr>
+        <tr><td>P3&ndash;P5</td><td>Further hubs, lower priority</td></tr>
+      </tbody></table>
+      <p class="note">Tiebreaker: lower priority number wins (P0 over P1 over P2).</p>
+
+      <h3>6. Data Sources</h3>
+      <table><thead><tr><th>Source</th><th>Data</th><th>Refresh</th></tr></thead><tbody>
+        <tr><td>Scheduler API</td><td>Active hubs, Specialist assignments, shift calendars, demand/bookings</td><td>30 min cache</td></tr>
+        <tr><td>Google Sheet: Hub List</td><td>Hub &rarr; 30/45 min interval (slots per medic)</td><td>30 min via Sheets API</td></tr>
+        <tr><td>Google Sheet: BLR/HYD/MUM/GGN/NOA</td><td>Movement rules: donor priority (P0&ndash;P5) + HMO contact</td><td>30 min via Sheets API</td></tr>
+      </tbody></table>
+      <p class="note">Sheet: "Slot Monitoring". Service account: sheets-reader@example-project.iam.gserviceaccount.com</p>
+
+      <h3>7. Key Definitions</h3>
+      <table><thead><tr><th>Term</th><th>Definition</th></tr></thead><tbody>
+        <tr><td>Slot Out</td><td>Booking that cannot be served. = max(0, Bookings &minus; Slots)</td></tr>
+        <tr><td>Relay Movement</td><td>2-hop transfer: Source &rarr; Intermediate &rarr; Target</td></tr>
+        <tr><td>HMO</td><td>Hub Movement Officer &mdash; coordinates Specialist movements</td></tr>
+        <tr><td>Inactive Specialist</td><td>Assigned but off for the day. Can be activated by revoking weekoff.</td></tr>
+        <tr><td>Donor Hub</td><td>Hub with &lt;80% util that can send an Specialist</td></tr>
+      </tbody></table>
+    </div>
+  </template>
+
+  <template id="historyAppendixTemplate">
+    <div class="appendix">
+      <h2>Appendix: Combined Demand Loss (CDL) v1 &mdash; definitions &amp; sources</h2>
+
+      <h3>1. Definitions (per slot t)</h3>
+      <table><thead><tr><th>Symbol</th><th>Meaning</th></tr></thead><tbody>
+        <tr><td><strong>X<sub>n</sub></strong></td><td>Number of Specialists available per roster at D&minus;1 23:30 (or 04:00 D0 fallback)</td></tr>
+        <tr><td><strong>S<sub>n</sub></strong></td><td>Slots available for booking on D&minus;1. Invariant: <code>S<sub>n</sub> = X<sub>n</sub></code></td></tr>
+        <tr><td><strong>B<sub>n</sub></strong></td><td>Number of slots booked out of S<sub>n</sub> (captured at D&minus;1 23:00)</td></tr>
+        <tr><td><strong>X<sub>a</sub></strong></td><td>Actual number of Specialists available for the slot (polled at T&minus;30 min)</td></tr>
+        <tr><td><strong>B<sub>a</sub></strong></td><td>Actual bookings needing service in the slot (polled at T&minus;30 min)</td></tr>
+        <tr><td><strong>C<sub>a</sub></strong></td><td>Cancellations = C<sub>o</sub> (Northstar Ops) + C<sub>c</sub> (customer)</td></tr>
+        <tr><td><strong>S<sub>r</sub></strong></td><td>Shrinkage = X<sub>n</sub> &minus; X<sub>a</sub></td></tr>
+        <tr><td><strong>CDL</strong></td><td>Combined Demand Loss = max(0, B<sub>a</sub> &minus; X<sub>a</sub>)</td></tr>
+        <tr><td><em>S<sub>h</sub></em></td><td>Same-home pickups &mdash; <em>ignored in v1</em></td></tr>
+      </tbody></table>
+
+      <h3>2. Formulas</h3>
+      <table><thead><tr><th>Metric</th><th>Formula</th></tr></thead><tbody>
+        <tr><td>S<sub>n</sub></td><td>X<sub>n</sub></td></tr>
+        <tr><td>C<sub>a</sub></td><td>max(0, B<sub>n</sub> &minus; B<sub>a</sub>)</td></tr>
+        <tr><td>S<sub>r</sub></td><td>max(0, X<sub>n</sub> &minus; X<sub>a</sub>)</td></tr>
+        <tr><td>CDL</td><td>max(0, B<sub>a</sub> &minus; X<sub>a</sub>)</td></tr>
+        <tr><td>CDL %</td><td>CDL &divide; B<sub>a</sub> &times; 100</td></tr>
+        <tr><td>Day rollup</td><td>Sum per slot across the 9 morning slots (06:00&hellip;10:00)</td></tr>
+      </tbody></table>
+
+      <h3>3. Data sources &amp; schedule</h3>
+      <table><thead><tr><th>What</th><th>When (IST)</th><th>Source</th></tr></thead><tbody>
+        <tr><td>B<sub>n</sub> freeze</td><td><strong>D&minus;1 23:00</strong></td><td>Scheduler API <code>/api/v1/task/demand</code> &mdash; writes demand_snapshots</td></tr>
+        <tr><td>X<sub>n</sub> freeze</td><td><strong>D&minus;1 23:30</strong></td><td>Scheduler API <code>/api/v1/specialist/shift/list</code> &mdash; writes plan_snapshots (is_active &amp;&amp; !is_off)</td></tr>
+        <tr><td>X<sub>n</sub> fallback</td><td><strong>D0 04:00</strong></td><td>Same source &mdash; only runs if plan_snapshots empty for D</td></tr>
+        <tr><td>X<sub>a</sub>, B<sub>a</sub> poll</td><td><strong>T&minus;30 per slot</strong>: 05:30, 06:00, 06:30, 07:00, 07:30, 08:00, 08:30, 09:00, 09:30</td><td>Scheduler API &mdash; writes availability_polls + demand_polls keyed by slot time</td></tr>
+      </tbody></table>
+
+      <h3>4. Aggregation rules</h3>
+      <table><thead><tr><th>Level</th><th>How it's computed</th></tr></thead><tbody>
+        <tr><td>Slot &rarr; Hub day</td><td>Each metric summed over the 9 morning slots for that hub</td></tr>
+        <tr><td>Hub &rarr; City</td><td>Each metric summed over hubs in the city. Never from aggregates &mdash; per-slot-per-hub CDL is computed first, then summed</td></tr>
+        <tr><td>Day &rarr; Week</td><td>Per-day hub totals summed Mon&ndash;Sun of the selected week</td></tr>
+        <tr><td>Day &rarr; Month</td><td>Per-day hub totals summed across the calendar month</td></tr>
+        <tr><td>Ordering</td><td>Cities and hubs both sorted by CDL descending (worst first)</td></tr>
+      </tbody></table>
+
+      <h3>5. Week-off handling</h3>
+      <p class="note">Medics whose shift_calendar row for the date has is_off=true are excluded from X<sub>n</sub> entirely. A week-off is captured in this field, so a medic on leave for the day cannot contribute to the plan supply.</p>
+
+      <h3>6. Projection &amp; data-missing rules (in-progress days)</h3>
+      <table><thead><tr><th>Slot state</th><th>X<sub>a</sub> used</th><th>CDL</th></tr></thead><tbody>
+        <tr><td>Polled at T&minus;30</td><td>Direct from poll</td><td>Real: max(0, B<sub>a</sub> &minus; X<sub>a</sub>)</td></tr>
+        <tr><td>Poll missing, earlier poll exists</td><td>Carried forward (projected)</td><td>Projected (italic, amber) against forward-filled X<sub>a</sub></td></tr>
+        <tr><td>Poll missing, no earlier poll</td><td>X<sub>a</sub> &larr; X<sub>n</sub> (best case)</td><td>Plan-ceiling CDL: max(0, B<sub>a</sub> &minus; X<sub>n</sub>). Floor &mdash; real CDL may be higher</td></tr>
+      </tbody></table>
+
+      <h3>7. Key invariants</h3>
+      <ul style="font-size:12px;line-height:1.6;color:#334155;padding-left:20px;">
+        <li>1 Specialist = 1 pickup per slot. X<sub>n</sub> and X<sub>a</sub> are head-counts, not multiplied by any slots-per-shift factor.</li>
+        <li>S<sub>n</sub> = X<sub>n</sub> by construction. Customers cannot book more than the roster permits, so B<sub>n</sub> &le; S<sub>n</sub>.</li>
+        <li>B<sub>a</sub> = B<sub>n</sub> &minus; C<sub>a</sub> at T&minus;30. C<sub>a</sub> is observed via the drop, not tagged at source in v1.</li>
+        <li>CDL &gt; 0 therefore requires shrinkage (X<sub>a</sub> &lt; X<sub>n</sub>). If everyone rostered shows, CDL is 0 even if B<sub>a</sub> is near capacity.</li>
+        <li>Shift-tag (S1/S4) is <strong>not</strong> a filter. Any rostered medic counts toward morning X<sub>n</sub>.</li>
+      </ul>
+    </div>
+  </template>
+
+  <script>
+    var COLORS = [
+      { max: 0.30, bg: '#dcfce7', text: '#166534' },
+      { max: 0.60, bg: '#fef9c3', text: '#854d0e' },
+      { max: 0.80, bg: '#ffedd5', text: '#9a3412' },
+      { max: Infinity, bg: '#fee2e2', text: '#991b1b' },
+    ];
+    var SHIFT_LABELS = { fasting: 'Fasting' };
+    // Strip leading zero for slot-time display: '06:45' -> '6:45'.
+    function slotLabel(t) { return t.replace(/^0/, ''); }
+    // Union of actual demand slot times across a city's hubs, sorted ascending.
+    function citySlotTimes(hubs) {
+      var seen = {};
+      hubs.forEach(function(h) { (h.fastingSlots || []).forEach(function(s) { seen[s.time] = true; }); });
+      return Object.keys(seen).sort(function(a, b) {
+        function m(t) { var p = t.split(':'); return (+p[0]) * 60 + (+p[1]); }
+        return m(a) - m(b);
+      });
+    }
+    var selectedDate = '';
+    var dateTabs = [];
+
+    function getUtilColor(u) { for (var i = 0; i < COLORS.length; i++) { if (u <= COLORS[i].max) return COLORS[i]; } return COLORS[COLORS.length - 1]; }
+    function shortHub(n) { var p = n.split(' - '); return p.length > 1 ? p.slice(1).join(' - ').trim() : n; }
+
+    fetch('/api/auth/me').then(function(r) { return r.json(); }).then(function(d) {
+      if (d.authenticated) { showLoggedIn(d.user); if (d.hasSchedulerToken) loadDateTabs(); else showTokenPage(); }
+      else showLoginPage();
+    });
+
+    function loadDateTabs() {
+      fetch('/api/dates').then(function(r) { return r.json(); }).then(function(tabs) {
+        dateTabs = tabs; selectedDate = tabs[1] ? tabs[1].date : tabs[0].date; renderDateTabs(); loadDashboard(selectedDate);
+      });
+    }
+
+    function renderDateTabs() {
+      var c = document.getElementById('dateTabs'); c.style.display = 'flex'; c.textContent = '';
+      for (var i = 0; i < dateTabs.length; i++) {
+        var t = dateTabs[i]; var btn = document.createElement('button');
+        btn.className = 'date-tab' + (t.date === selectedDate ? ' active' : '');
+        btn.appendChild(document.createTextNode(t.label));
+        var sub = document.createElement('span'); sub.className = 'date-sub'; sub.textContent = formatDateShort(t.date); btn.appendChild(sub);
+        btn.onclick = (function(d) { return function() { selectedDate = d; renderDateTabs(); loadDashboard(d); }; })(t.date);
+        var dl = document.createElement('span'); dl.className = 'date-csv'; dl.textContent = '⬇ CSV'; dl.title = 'Download CSV for ' + t.date;
+        dl.onclick = (function(d) { return function(e) {
+          e.stopPropagation();
+          if (d === selectedDate && document.querySelector('#dashboard .city-section')) { downloadCsv(); return; }
+          selectedDate = d; renderDateTabs();
+          loadDashboard(d).then(function() { if (selectedDate === d && currentView === 'live') downloadCsv(); });
+        }; })(t.date);
+        btn.appendChild(dl);
+        c.appendChild(btn);
+      }
+    }
+
+    function formatDateShort(s) {
+      var d = new Date(s + 'T00:00:00');
+      return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()] + ', ' + d.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+    }
+
+    function showLoginPage() {
+      document.getElementById('refreshBtn').style.display = 'none'; document.getElementById('csvBtn').style.display = 'none';
+      document.getElementById('userBar').style.display = 'none';
+      document.getElementById('dateTabs').style.display = 'none';
+      var dash = document.getElementById('dashboard'); dash.textContent = '';
+      var page = document.createElement('div'); page.className = 'login-page';
+      var h2 = document.createElement('h2'); h2.textContent = 'Specialist Supply Dashboard'; page.appendChild(h2);
+      var p = document.createElement('p'); p.textContent = 'Sign in with your Northstar Ops Google account.'; page.appendChild(p);
+      var btn = document.createElement('button'); btn.className = 'google-btn';
+      btn.onclick = function() { window.location.href = '/api/auth/login'; };
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('width', '20'); svg.setAttribute('height', '20');
+      [['M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z','#4285F4'],
+       ['M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z','#34A853'],
+       ['M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z','#FBBC05'],
+       ['M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z','#EA4335']
+      ].forEach(function(x) { var pa = document.createElementNS('http://www.w3.org/2000/svg','path'); pa.setAttribute('d',x[0]); pa.setAttribute('fill',x[1]); svg.appendChild(pa); });
+      btn.appendChild(svg);
+      var sp = document.createElement('span'); sp.textContent = 'Sign in with Google'; btn.appendChild(sp);
+      page.appendChild(btn); dash.appendChild(page);
+    }
+
+    function showTokenPage() {
+      document.getElementById('refreshBtn').style.display = 'none'; document.getElementById('csvBtn').style.display = 'none';
+      document.getElementById('dateTabs').style.display = 'none';
+      var dash = document.getElementById('dashboard'); dash.textContent = '';
+      var page = document.createElement('div'); page.className = 'token-page';
+      var h2 = document.createElement('h2'); h2.textContent = 'Connect to Scheduler'; page.appendChild(h2);
+      var desc = document.createElement('p'); desc.textContent = 'Paste your Scheduler API token below. Lasts ~24 hours.'; page.appendChild(desc);
+      var steps = document.createElement('div'); steps.className = 'token-steps';
+      var ol = document.createElement('ol');
+      var items = ['Open scheduler.ops.example.org and sign in.', 'Open DevTools (F12 / Cmd+Option+I).', 'Application tab > Local Storage > scheduler URL.', 'Copy auth_token value (starts with eyJ...).', 'Paste below and click Connect.'];
+      items.forEach(function(t) { var li = document.createElement('li'); li.textContent = t; ol.appendChild(li); });
+      steps.appendChild(ol); page.appendChild(steps);
+      var ta = document.createElement('textarea'); ta.className = 'token-input'; ta.id = 'tokenInput'; ta.placeholder = 'Paste auth_token here...'; page.appendChild(ta);
+      var msg = document.createElement('div'); msg.id = 'tokenMsg'; page.appendChild(msg);
+      var btn = document.createElement('button'); btn.className = 'token-submit'; btn.id = 'tokenSubmit'; btn.textContent = 'Connect';
+      btn.onclick = submitToken; page.appendChild(btn);
+      dash.appendChild(page);
+    }
+
+    function submitToken() {
+      var input = document.getElementById('tokenInput'), msgDiv = document.getElementById('tokenMsg'), btn = document.getElementById('tokenSubmit');
+      var token = input.value.trim();
+      if (!token) { msgDiv.textContent = 'Please paste a token.'; msgDiv.className = 'token-error'; return; }
+      btn.disabled = true; btn.textContent = 'Connecting...'; msgDiv.textContent = '';
+      fetch('/api/token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: token }) })
+        .then(function(r) { return r.json(); }).then(function(d) {
+          if (d.error) { msgDiv.textContent = d.error; msgDiv.className = 'token-error'; btn.disabled = false; btn.textContent = 'Connect'; return; }
+          msgDiv.textContent = 'Connected!'; msgDiv.className = 'token-success';
+          document.getElementById('refreshBtn').style.display = ''; loadDateTabs();
+        }).catch(function(e) { msgDiv.textContent = 'Failed: ' + e.message; msgDiv.className = 'token-error'; btn.disabled = false; btn.textContent = 'Connect'; });
+    }
+
+    function showLoggedIn(user) {
+      document.getElementById('refreshBtn').style.display = '';
+      document.getElementById('userBar').style.display = 'flex';
+      var info = document.getElementById('userInfo'); info.textContent = '';
+      if (user.picture) { var img = document.createElement('img'); img.className = 'user-avatar'; img.src = user.picture; img.alt = ''; img.referrerPolicy = 'no-referrer'; info.appendChild(img); }
+      var nm = document.createElement('span'); nm.textContent = user.name + ' (' + user.email + ')'; info.appendChild(nm);
+    }
+
+    function logout() { fetch('/api/auth/logout', { method: 'POST' }).then(function() { showLoginPage(); }); }
+    function showAlert(m) { var el = document.getElementById('alertBanner'); el.textContent = m; el.classList.add('show'); }
+    function hideAlert() { document.getElementById('alertBanner').classList.remove('show'); }
+
+    function loadDashboard(date, forceRefresh) {
+      var gen = ++__liveLoadGen;
+      var btn = document.getElementById('refreshBtn'); btn.disabled = true; btn.textContent = 'Loading...'; hideAlert();
+      var dash = document.getElementById('dashboard'); dash.textContent = '';
+      var ld = document.createElement('div'); ld.className = 'loading';
+      var sp = document.createElement('div'); sp.className = 'spinner';
+      var lt = document.createElement('p'); lt.style.marginTop = '12px'; lt.textContent = 'Fetching ' + formatDateShort(date) + '...';
+      ld.appendChild(sp); ld.appendChild(lt); dash.appendChild(ld);
+      return fetch('/api/dashboard?date=' + encodeURIComponent(date) + (forceRefresh ? '&refresh=true' : '')).then(function(res) {
+        if (res.status === 401) return res.json().then(function(b) {
+          if (b.error === 'TOKEN_EXPIRED' || b.error === 'TOKEN_INVALID') { showAlert(b.error === 'TOKEN_INVALID' ? 'Invalid token. Please paste a valid JWT.' : 'Token expired.'); showTokenPage(); } else { showAlert('Session expired.'); showLoginPage(); }
+          throw new Error('auth_error');
+        });
+        if (res.status === 403) return res.json().then(function(b) { if (b.error === 'NEED_TOKEN') showTokenPage(); throw new Error('need_token'); });
+        return res.json();
+      }).then(function(j) {
+        if (gen !== __liveLoadGen || currentView !== 'live') return; // stale after tab switch
+        if (j.error) { showAlert(j.error); return; }
+        renderDashboard(j.data);
+        if (j.cacheAgeMs != null) document.getElementById('cacheInfo').textContent = 'Data from ' + Math.round(j.cacheAgeMs / 60000) + 'm ago';
+      }).catch(function(e) {
+        if (gen !== __liveLoadGen || currentView !== 'live') return;
+        if (e.message === 'auth_error' || e.message === 'need_token') return;
+        dash.textContent = ''; var m = document.createElement('div'); m.className = 'empty-state'; m.textContent = 'Failed: ' + e.message; dash.appendChild(m);
+      }).finally(function() {
+        if (gen === __liveLoadGen && currentView === 'live') { btn.disabled = false; btn.textContent = 'Refresh'; }
+      });
+    }
+
+    function makeUtilCell(u, cls) {
+      var td = document.createElement('td'); td.className = 'num' + (cls ? ' ' + cls : '');
+      var s = document.createElement('span'); s.className = 'util-cell'; var c = getUtilColor(u);
+      s.style.background = c.bg; s.style.color = c.text; s.textContent = Math.round(u * 100) + '%';
+      td.appendChild(s); return td;
+    }
+    function makeSlotOutCell(v, cls) {
+      var td = document.createElement('td');
+      td.className = 'num ' + (v > 0 ? 'slotout-cell' : 'slotout-zero') + (cls ? ' ' + cls : '');
+      td.textContent = String(v); return td;
+    }
+
+    // --- Action Card Builder (safe DOM, no innerHTML) ---
+    function buildActionCard(m) {
+      var card = document.createElement('div'); card.className = 'action-card';
+
+      // Pulsing dot
+      var dot = document.createElement('div'); dot.className = 'pulse-dot';
+      if (m.type === 'recommended' || m.type === 'inactive-own') dot.className += ' green';
+      else if (m.type === 'suggested' || m.type === 'inactive-nearby') dot.className += ' yellow';
+      else if (m.type === 'relay') dot.className += ' blue';
+      else dot.className += ' red';
+      card.appendChild(dot);
+
+      // Content
+      var content = document.createElement('div'); content.className = 'action-content';
+
+      // Label
+      var label = document.createElement('div'); label.className = 'action-label';
+      var labelMap = {
+        'recommended': ['recommended', 'RECOMMENDED MOVE'],
+        'suggested': ['suggested', 'SUGGESTED MOVE'],
+        'relay': ['relay', 'RELAY MOVEMENT'],
+        'inactive-own': ['inactive', 'ACTIVATE INACTIVE (OWN HUB)'],
+        'inactive-nearby': ['inactive', 'ACTIVATE INACTIVE (NEARBY)'],
+        'call-city-head': ['escalate', 'ESCALATE TO CITY HEAD'],
+      };
+      var lm = labelMap[m.type] || ['escalate', m.type];
+      label.className += ' ' + lm[0]; label.textContent = lm[1];
+      content.appendChild(label);
+
+      // Description (safe DOM)
+      var desc = document.createElement('div'); desc.className = 'action-desc';
+
+      var srcCls = sourceTagClass(m.sourceUtilization);
+      if (m.type === 'call-city-head') {
+        desc.appendChild(document.createTextNode('No movement possible for '));
+        desc.appendChild(makeTag(shortHub(m.targetHub), 'target'));
+        if (m.hmoName) {
+          desc.appendChild(document.createTextNode(' \u2014 Contact: '));
+          var b = document.createElement('strong'); b.textContent = m.hmoName; desc.appendChild(b);
+          if (m.hmoContact) { desc.appendChild(document.createTextNode(' (' + m.hmoContact + ')')); }
+        }
+      } else if (m.type === 'inactive-own') {
+        desc.appendChild(makeTag(shortHub(m.sourceHub || ''), 'target'));
+        desc.appendChild(document.createTextNode(' has '));
+        var b2 = document.createElement('strong'); b2.textContent = String(m.inactiveStaff || 0); desc.appendChild(b2);
+        desc.appendChild(document.createTextNode(' inactive Specialist' + ((m.inactiveStaff || 0) > 1 ? 's' : '')));
+      } else if (m.type === 'inactive-nearby') {
+        desc.appendChild(makeTag(shortHub(m.sourceHub || ''), srcCls));
+        desc.appendChild(document.createTextNode(' has '));
+        var b3 = document.createElement('strong'); b3.textContent = String(m.inactiveStaff || 0); desc.appendChild(b3);
+        desc.appendChild(document.createTextNode(' inactive '));
+        desc.appendChild(makeArrow());
+        desc.appendChild(makeTag(shortHub(m.targetHub), 'target'));
+      } else if (m.type === 'relay') {
+        desc.appendChild(makeTag(shortHub(m.sourceHub || ''), srcCls));
+        desc.appendChild(makeArrow());
+        desc.appendChild(makeTag(shortHub(m.relayHub || '')));
+        desc.appendChild(makeArrow());
+        desc.appendChild(makeTag(shortHub(m.targetHub), 'target'));
+      } else {
+        desc.appendChild(document.createTextNode('Move from '));
+        desc.appendChild(makeTag(shortHub(m.sourceHub || ''), srcCls));
+        desc.appendChild(makeArrow());
+        desc.appendChild(makeTag(shortHub(m.targetHub), 'target'));
+      }
+      content.appendChild(desc);
+
+      // Meta
+      var meta = document.createElement('div'); meta.className = 'action-meta';
+      var parts = [];
+      if (m.sourceHub && m.type !== 'call-city-head') parts.push('Source util: ' + Math.round(m.sourceUtilization * 100) + '%');
+      if (m.priority >= 0 && m.type !== 'inactive-own') parts.push('P' + m.priority);
+      meta.textContent = parts.join(' \u00b7 ');
+      content.appendChild(meta);
+
+      // Alternates — inline fallback options
+      if (m.alternates && m.alternates.length > 0) {
+        var altDiv = document.createElement('div'); altDiv.className = 'action-alternates';
+        var altLabel = document.createElement('span'); altLabel.className = 'alt-label'; altLabel.textContent = 'Alt: '; altDiv.appendChild(altLabel);
+        for (var ai = 0; ai < m.alternates.length; ai++) {
+          if (ai > 0) { var sep = document.createElement('span'); sep.className = 'alt-sep'; sep.textContent = '\u00b7'; altDiv.appendChild(sep); }
+          var alt = m.alternates[ai];
+          var altSrcCls = sourceTagClass(alt.sourceUtilization);
+          if (alt.type === 'relay') {
+            altDiv.appendChild(document.createTextNode('Relay '));
+            altDiv.appendChild(makeTag(shortHub(alt.sourceHub || ''), altSrcCls));
+            altDiv.appendChild(document.createTextNode(' \u2192 '));
+            altDiv.appendChild(makeTag(shortHub(alt.relayHub || '')));
+            altDiv.appendChild(document.createTextNode(' (' + Math.round(alt.sourceUtilization * 100) + '%)'));
+          } else if (alt.type === 'inactive-own') {
+            altDiv.appendChild(document.createTextNode('Activate ' + (alt.inactiveStaff || 0) + ' inactive at '));
+            altDiv.appendChild(makeTag(shortHub(alt.sourceHub || ''), 'target'));
+          } else if (alt.type === 'inactive-nearby') {
+            altDiv.appendChild(document.createTextNode('Activate ' + (alt.inactiveStaff || 0) + ' inactive from '));
+            altDiv.appendChild(makeTag(shortHub(alt.sourceHub || ''), altSrcCls));
+            altDiv.appendChild(document.createTextNode(' (' + Math.round(alt.sourceUtilization * 100) + '%)'));
+          } else if (alt.type === 'recommended' || alt.type === 'suggested') {
+            altDiv.appendChild(document.createTextNode('Move from '));
+            altDiv.appendChild(makeTag(shortHub(alt.sourceHub || ''), altSrcCls));
+            altDiv.appendChild(document.createTextNode(' (' + Math.round(alt.sourceUtilization * 100) + '%)'));
+          }
+        }
+        content.appendChild(altDiv);
+      }
+
+      card.appendChild(content);
+
+      // Shift badge
+      var badge = document.createElement('span');
+      badge.className = 'action-shift-badge ' + m.shift;
+      badge.textContent = SHIFT_LABELS[m.shift] || m.shift;
+      card.appendChild(badge);
+
+      // Slot outs
+      var outs = document.createElement('span'); outs.className = 'action-slotouts';
+      outs.textContent = m.slotOuts + ' out' + (m.slotOuts > 1 ? 's' : '');
+      card.appendChild(outs);
+
+      return card;
+    }
+
+    function makeTag(text, cls) { var s = document.createElement('span'); s.className = 'hub-tag' + (cls ? ' ' + cls : ''); s.textContent = text; return s; }
+    function sourceTagClass(util) { return util < 0.3 ? 'source-green' : util < 0.6 ? 'source-green' : util < 0.8 ? 'source-yellow' : 'source-amber'; }
+    function makeArrow() { var s = document.createElement('span'); s.className = 'arrow-icon'; s.textContent = ' \u2192 '; return s; }
+
+    function renderActionPanel(movements, cityName) {
+      var typeOrder = { recommended: 0, suggested: 1, relay: 2, 'inactive-own': 3, 'inactive-nearby': 4, 'call-city-head': 5 };
+      movements.sort(function(a, b) { return (typeOrder[a.type] || 9) - (typeOrder[b.type] || 9); });
+
+      var panel = document.createElement('div'); panel.className = 'action-panel';
+
+      // Header
+      var header = document.createElement('div'); header.className = 'action-panel-header';
+      var chev = document.createElement('span'); chev.className = 'chevron'; chev.textContent = '\u25BC'; header.appendChild(chev);
+      var title = document.createElement('span'); title.className = 'action-panel-title';
+      title.textContent = 'Action Required \u2014 ' + cityName; header.appendChild(title);
+      if (movements.length > 0) {
+        var badge = document.createElement('span'); badge.className = 'action-badge';
+        badge.textContent = movements.length + ' action' + (movements.length > 1 ? 's' : ''); header.appendChild(badge);
+      }
+      panel.appendChild(header);
+
+      var body = document.createElement('div'); body.className = 'action-panel-body';
+      header.onclick = function() { header.classList.toggle('collapsed'); body.classList.toggle('collapsed'); };
+
+      // Fasting actions — shown expanded
+      if (movements.length === 0) {
+        var na = document.createElement('div'); na.className = 'no-actions';
+        na.textContent = '\u2705 All hubs adequately staffed'; body.appendChild(na);
+      } else {
+        for (var i = 0; i < movements.length; i++) {
+          body.appendChild(buildActionCard(movements[i]));
+        }
+      }
+
+      panel.appendChild(body);
+      return panel;
+    }
+
+    // Site filter: any hub whose name contains "occ" is an OCC (Product Spec, 2026-10-28).
+    var siteFilter = 'all';
+    var __liveCities = null;
+    function isOcc(name) { return /occ/i.test(name || ''); }
+    function siteMatch(name) { return siteFilter === 'all' || (siteFilter === 'occ') === isOcc(name); }
+
+    function renderDashboard(cities) {
+      __liveCities = cities;
+      var dash = document.getElementById('dashboard'); dash.textContent = '';
+      if (!cities || !cities.length) { var m = document.createElement('div'); m.className = 'empty-state'; m.textContent = 'No data.'; dash.appendChild(m); return; }
+
+      var sf = document.createElement('div'); sf.className = 'city-filter';
+      [['all', 'All'], ['hubs', 'Hubs only'], ['occ', 'OCC only']].forEach(function(o) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'city-chip' + (siteFilter === o[0] ? ' active' : ''); b.textContent = o[1];
+        b.onclick = function() { siteFilter = o[0]; renderDashboard(__liveCities); };
+        sf.appendChild(b);
+      });
+      dash.appendChild(sf);
+
+      for (var ci = 0; ci < cities.length; ci++) {
+        var city = cities[ci];
+        var section = document.createElement('div'); section.className = 'city-section';
+
+        // Filter out Sandbox Hub from display; apply site filter
+        var displayHubs = city.hubs.filter(function(h) { return h.hubName.toLowerCase().indexOf('sandbox-hub') === -1 && siteMatch(h.hubName); });
+
+        // Bold city title with pulsing status dot
+        var totalOuts = 0;
+        for (var h = 0; h < displayHubs.length; h++) {
+          var hb = displayHubs[h];
+          totalOuts += hb.fasting.slotOuts;
+        }
+
+        var titleRow = document.createElement('div'); titleRow.className = 'city-section-title';
+        var statusDot = document.createElement('div'); statusDot.className = 'pulse-dot';
+        statusDot.className += totalOuts > 0 ? ' red' : ' green';
+        titleRow.appendChild(statusDot);
+        var cityH2 = document.createElement('h2'); cityH2.textContent = city.cityName; titleRow.appendChild(cityH2);
+        var stats = document.createElement('span'); stats.className = 'city-stats';
+        stats.textContent = displayHubs.length + ' hubs'; titleRow.appendChild(stats);
+        if (totalOuts > 0) {
+          var soTitle = document.createElement('span'); soTitle.className = 'total-slotouts';
+          soTitle.textContent = totalOuts + ' slot outs'; titleRow.appendChild(soTitle);
+        }
+        section.appendChild(titleRow);
+
+        // Action panel with fasting movement recommendations
+        var cityMoves = (city.movements || []).filter(function(mv) { return siteMatch(mv.targetHub); });
+        var hasMovements = cityMoves.length > 0;
+        if (hasMovements) {
+          section.appendChild(renderActionPanel(cityMoves, city.cityName));
+        }
+
+        // City detail header (hub table) — COLLAPSED by default
+        var hdr = document.createElement('div'); hdr.className = 'city-header collapsed';
+        var chev = document.createElement('span'); chev.className = 'chevron'; chev.textContent = '\u25BC'; hdr.appendChild(chev);
+        hdr.appendChild(document.createTextNode('Hub Details '));
+        var cnt = document.createElement('span'); cnt.className = 'count'; cnt.textContent = displayHubs.length + ' hubs'; hdr.appendChild(cnt);
+
+        if (totalOuts > 0) { var so = document.createElement('span'); so.className = 'total-slotouts'; so.textContent = totalOuts + ' slot outs'; hdr.appendChild(so); }
+        section.appendChild(hdr);
+
+        // City body starts COLLAPSED
+        var body = document.createElement('div'); body.className = 'city-body collapsed';
+        hdr.onclick = (function(h2, b) { return function() { h2.classList.toggle('collapsed'); b.classList.toggle('collapsed'); }; })(hdr, body);
+
+        if (!displayHubs.length) {
+          var em = document.createElement('p'); em.className = 'empty-state'; em.textContent = 'No active hubs.';
+          body.appendChild(em); section.appendChild(body); dash.appendChild(section); continue;
+        }
+
+        var tw = document.createElement('div'); tw.className = 'table-wrap';
+        var tbl = document.createElement('table');
+        var thead = document.createElement('thead');
+
+        // Slot-wise columns = union of actual scheduler demand times across this city's hubs (data-driven).
+        var slotTimes = citySlotTimes(displayHubs);
+        var hasSlots = slotTimes.length > 0;
+
+        // Group row
+        var gr = document.createElement('tr');
+        [{ l: '', s: 8 }, { l: 'Fasting (S1+P1) 6:30–9:30', s: 4, c: 'shift-group' }, { l: 'Slot-wise Orders Booked', s: hasSlots ? slotTimes.length : 1, c: 'shift-group' }]
+          .forEach(function(g) { var th = document.createElement('th'); th.textContent = g.l; th.colSpan = g.s; if (g.c) th.className = g.c; th.style.textAlign = 'center'; gr.appendChild(th); });
+        thead.appendChild(gr);
+
+        // Column row
+        var cr = document.createElement('tr');
+        var bc = [{ l: 'Hub', t: 'Hub name', c: '' }, { l: 'Avail', t: 'Total Specialists', c: 'num' }, { l: 'S1', t: 'Working today on S1', c: 'num' }, { l: 'S2', t: 'Working today on S2', c: 'num' }, { l: 'S3', t: 'Working today on S3', c: 'num' }, { l: 'P2', t: 'Working today on P2', c: 'num' }, { l: 'F Medics', t: 'Active Specialists in fasting shift (S1+P1)', c: 'num' }, { l: 'Inactive', t: 'Off today', c: 'num' }];
+        var sc = [{ l: 'Slots', t: 'medics × slots/medic', c: 'num shift-start' }, { l: 'Booked', t: 'Bookings', c: 'num' }, { l: 'Util', t: 'Bookings/Slots', c: 'num' }, { l: 'Outs', t: 'Over capacity', c: 'num shift-end' }];
+        var slotCols = hasSlots ? slotTimes.map(function(t, idx) {
+          return { l: slotLabel(t), t: 'Orders booked in the ' + slotLabel(t) + ' slot', c: 'num' + (idx === 0 ? ' shift-start' : '') + (idx === slotTimes.length - 1 ? ' shift-end' : '') };
+        }) : [{ l: '—', t: 'No bookings in the fasting window', c: 'num shift-start shift-end' }];
+        var cols = bc.concat(sc, slotCols);
+        cols.forEach(function(col) { var th = document.createElement('th'); th.textContent = col.l; th.title = col.t; th.style.cursor = 'help'; if (col.c) th.className = col.c; cr.appendChild(th); });
+        thead.appendChild(cr); tbl.appendChild(thead);
+
+        var tbody = document.createElement('tbody');
+
+        // Totals row at top
+        var totals = { avail: 0, s1: 0, s2: 0, s3: 0, p2: 0, inactive: 0, fMedics: 0, f: { slots: 0, bookings: 0, outs: 0 }, slot: {} };
+        slotTimes.forEach(function(t) { totals.slot[t] = 0; });
+        for (var ti = 0; ti < displayHubs.length; ti++) {
+          var th2 = displayHubs[ti];
+          var sc2 = th2.shiftCounts || {}; totals.avail += th2.availableStaff; totals.s1 += sc2.s1 || 0; totals.s2 += sc2.s2 || 0; totals.s3 += sc2.s3 || 0; totals.p2 += sc2.p2 || 0; totals.inactive += th2.inactiveStaff; totals.fMedics += th2.fasting.medics;
+          totals.f.slots += th2.fasting.slots; totals.f.bookings += th2.fasting.bookings; totals.f.outs += th2.fasting.slotOuts;
+          (th2.fastingSlots || []).forEach(function(s) { if (totals.slot[s.time] != null) totals.slot[s.time] += s.count; });
+        }
+        var trow = document.createElement('tr'); trow.style.fontWeight = '700'; trow.style.background = '#e2e8f0';
+        var tnc = document.createElement('td'); tnc.className = 'hub-name'; tnc.textContent = 'TOTAL'; trow.appendChild(tnc);
+        [totals.avail, totals.s1, totals.s2, totals.s3, totals.p2, totals.fMedics, totals.inactive].forEach(function(v) {
+          var td = document.createElement('td'); td.className = 'num'; td.textContent = String(v); trow.appendChild(td);
+        });
+        (function() {
+          var s = totals.f; var util = s.slots > 0 ? s.bookings / s.slots : 0;
+          var st = document.createElement('td'); st.className = 'num shift-start'; st.textContent = String(s.slots); trow.appendChild(st);
+          var bt = document.createElement('td'); bt.className = 'num'; bt.textContent = String(s.bookings); trow.appendChild(bt);
+          trow.appendChild(makeUtilCell(util));
+          trow.appendChild(makeSlotOutCell(s.outs, 'shift-end'));
+        })();
+        if (hasSlots) {
+          slotTimes.forEach(function(t, idx) {
+            var td = document.createElement('td'); td.className = 'num' + (idx === 0 ? ' shift-start' : '') + (idx === slotTimes.length - 1 ? ' shift-end' : '');
+            td.textContent = String(totals.slot[t]); trow.appendChild(td);
+          });
+        } else {
+          var tEmpty = document.createElement('td'); tEmpty.className = 'num shift-start shift-end'; tEmpty.textContent = '—'; trow.appendChild(tEmpty);
+        }
+        tbody.appendChild(trow);
+
+        for (var ri = 0; ri < displayHubs.length; ri++) {
+          var hub = displayHubs[ri]; var row = document.createElement('tr');
+          var anyO = hub.fasting.slotOuts;
+          if (anyO > 0) row.className = 'has-slotouts';
+
+          var nc = document.createElement('td'); nc.className = 'hub-name'; nc.textContent = hub.hubName; row.appendChild(nc);
+          (function(sc) { return [hub.availableStaff, sc.s1 || 0, sc.s2 || 0, sc.s3 || 0, sc.p2 || 0, hub.fasting.medics, hub.inactiveStaff]; })(hub.shiftCounts || {}).forEach(function(v) {
+            var td = document.createElement('td'); td.className = 'num'; td.textContent = String(v); row.appendChild(td);
+          });
+          (function(s) {
+            var st = document.createElement('td'); st.className = 'num shift-start'; st.textContent = String(s.slots); row.appendChild(st);
+            var bt = document.createElement('td'); bt.className = 'num'; bt.textContent = String(s.bookings); row.appendChild(bt);
+            row.appendChild(makeUtilCell(s.utilization));
+            row.appendChild(makeSlotOutCell(s.slotOuts, 'shift-end'));
+          })(hub.fasting);
+          var byTime = {}; (hub.fastingSlots || []).forEach(function(s) { byTime[s.time] = s.count; });
+          if (hasSlots) {
+            slotTimes.forEach(function(t, idx) {
+              var td = document.createElement('td'); td.className = 'num' + (idx === 0 ? ' shift-start' : '') + (idx === slotTimes.length - 1 ? ' shift-end' : '');
+              if (Object.prototype.hasOwnProperty.call(byTime, t)) { td.textContent = String(byTime[t]); }
+              else { td.textContent = '–'; td.style.color = '#cbd5e1'; }
+              row.appendChild(td);
+            });
+          } else {
+            var rEmpty = document.createElement('td'); rEmpty.className = 'num shift-start shift-end'; rEmpty.textContent = '–'; rEmpty.style.color = '#cbd5e1'; row.appendChild(rEmpty);
+          }
+          tbody.appendChild(row);
+        }
+        tbl.appendChild(tbody); tw.appendChild(tbl); body.appendChild(tw);
+
+        // Fasting medic table — collapsed by default
+        var medicHdr = document.createElement('div'); medicHdr.className = 'city-header collapsed';
+        medicHdr.style.marginTop = '12px';
+        var mChev = document.createElement('span'); mChev.className = 'chevron'; mChev.textContent = '\u25BC'; medicHdr.appendChild(mChev);
+        var totalFastingMedics = 0;
+        for (var tmi = 0; tmi < displayHubs.length; tmi++) {
+          if (displayHubs[tmi].fastingMedicNames) totalFastingMedics += displayHubs[tmi].fastingMedicNames.length;
+        }
+        medicHdr.appendChild(document.createTextNode('Active Specialists in Fasting Slots Today '));
+        var mCnt = document.createElement('span'); mCnt.className = 'count'; mCnt.textContent = totalFastingMedics + ' medics'; medicHdr.appendChild(mCnt);
+        body.appendChild(medicHdr);
+
+        var medicBody = document.createElement('div'); medicBody.className = 'city-body collapsed';
+        medicHdr.onclick = (function(h2, b) { return function() { h2.classList.toggle('collapsed'); b.classList.toggle('collapsed'); }; })(medicHdr, medicBody);
+
+        var mtw = document.createElement('div'); mtw.className = 'table-wrap';
+        var mtbl = document.createElement('table'); mtbl.className = 'medic-table';
+        var mhead = document.createElement('thead');
+        var mhr = document.createElement('tr');
+        ['Hub', 'Specialist'].forEach(function(l) { var th = document.createElement('th'); th.textContent = l; mhr.appendChild(th); });
+        mhead.appendChild(mhr); mtbl.appendChild(mhead);
+        var mtbody = document.createElement('tbody');
+        var sortedHubs = displayHubs.slice().sort(function(a, b) { return a.hubName.localeCompare(b.hubName); });
+        for (var mi = 0; mi < sortedHubs.length; mi++) {
+          var mHub = sortedHubs[mi];
+          if (!mHub.fastingMedicNames || !mHub.fastingMedicNames.length) continue;
+          for (var ni = 0; ni < mHub.fastingMedicNames.length; ni++) {
+            var mr = document.createElement('tr');
+            var htd = document.createElement('td'); htd.className = 'hub-name'; htd.textContent = mHub.hubName; mr.appendChild(htd);
+            var ntd = document.createElement('td'); ntd.textContent = mHub.fastingMedicNames[ni]; mr.appendChild(ntd);
+            mtbody.appendChild(mr);
+          }
+        }
+        mtbl.appendChild(mtbody); mtw.appendChild(mtbl); medicBody.appendChild(mtw);
+        body.appendChild(medicBody);
+
+        section.appendChild(body); dash.appendChild(section);
+      }
+
+      // Append the static appendix from template
+      var tmpl = document.getElementById('appendixTemplate');
+      if (tmpl) dash.appendChild(tmpl.content.cloneNode(true));
+    }
+
+    setInterval(function() {
+      if (currentView === 'live' && selectedDate) loadDashboard(selectedDate, true);
+      if (currentView === 'overbookings') loadOverbookings(true);
+    }, 30 * 60 * 1000);
+
+    function onRefreshClick() {
+      if (currentView === 'overbookings') loadOverbookings(true);
+      else if (currentView === 'live') loadDashboard(selectedDate, true);
+    }
+
+    // ============================================================
+    // History view — plan vs actual loss tracking for 06:00-10:00 IST
+    // ============================================================
+    var currentView = 'live';
+    var MORNING_BUCKETS = ['06:00','06:30','07:00','07:30','08:00','08:30','09:00','09:30','10:00'];
+    var STATUS_LABEL = {
+      ok: 'Complete data',
+      polls_incomplete: 'Some polls missing',
+      polls_missing: 'No polls for this date (insufficient data)',
+      plan_missing: 'No plan snapshot',
+      reconstructed_plan: 'Plan reconstructed from live state — not frozen at 23:30',
+      day_in_progress: 'Day in progress — numbers update after 00:30 IST'
+    };
+
+    // CSV export of the current view: force lazy (collapsed) sections to render, then scrape every table.
+    // ponytail: DOM scrape, not a data model — columns follow whatever the view shows.
+    function downloadCsv() {
+      var dash = document.getElementById('dashboard');
+      dash.querySelectorAll('.chevron').forEach(function(ch) {
+        if (ch.textContent.trim() === '\u25B6') { ch.click(); ch.click(); } // open (renders), close again
+      });
+      var q = function(v) { v = String(v == null ? '' : v).replace(/\s+/g, ' ').trim(); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      var lines = [];
+      dash.querySelectorAll('table').forEach(function(tbl) {
+        if (tbl.closest('.appendix')) return;
+        var sec = tbl.closest('.city-section'); var hub = tbl.closest('.hub-card');
+        var ctx = [];
+        if (sec && sec.querySelector('h2')) ctx.push(sec.querySelector('h2').textContent.replace(/[\u25B6\u25BC]/g, '').trim());
+        if (hub && hub.querySelector('.hub-card-name')) ctx.push(hub.querySelector('.hub-card-name').textContent.trim());
+        var heads = tbl.querySelectorAll('thead tr'); var head = heads[heads.length - 1];
+        if (!head) return;
+        var pre = ctx.length ? ctx.map(q).join(',') + ',' : '';
+        if (lines.length) lines.push('');
+        lines.push((ctx.length ? ctx.map(function(_, i) { return i === 0 ? 'City' : 'Hub'; }).join(',') + ',' : '') + Array.prototype.map.call(head.children, function(c) { return q(c.textContent); }).join(','));
+        tbl.querySelectorAll('tbody tr').forEach(function(tr) {
+          lines.push(pre + Array.prototype.map.call(tr.children, function(c) { return q(c.title && /^\d/.test(c.title) ? c.title : c.textContent); }).join(','));
+        });
+      });
+      if (!lines.length) { alert('Nothing to export on this view.'); return; }
+      var dataDate = currentView === 'live' ? selectedDate : currentView === 'overbookings' ? obDateFromTabs() : '';
+      var stamp = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 16).replace('T', ' '); // IST
+      lines.unshift('Data date,' + (dataDate || 'n/a'), 'Downloaded at (IST),' + stamp, '');
+      if (currentView === 'live') lines.splice(2, 0, 'Site filter,' + siteFilter);
+      var blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = 'supplyshift-' + currentView + (dataDate ? '-' + dataDate : '') + '-downloaded-' + stamp.replace(' ', '_').replace(':', '') + '.csv';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(a.href);
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById('viewTabLive').classList.toggle('active', view === 'live');
+      var obTab = document.getElementById('viewTabOverbookings');
+      if (obTab) obTab.classList.toggle('active', view === 'overbookings');
+      document.getElementById('viewTabHistory').classList.toggle('active', view === 'history');
+      // Date tabs only for Live (overbookings has its own Today/Tomorrow toggle)
+      document.getElementById('dateTabs').style.display = view === 'live' ? 'flex' : 'none';
+      document.getElementById('refreshBtn').style.display = (view === 'live' || view === 'overbookings') ? '' : 'none';
+      document.getElementById('csvBtn').style.display = '';
+      if (view === 'live') loadDashboard(selectedDate);
+      else if (view === 'overbookings') loadOverbookings(false);
+      else renderHistoryPage();
+    }
+
+    // ============================================================
+    // Overbookings view — today/tomorrow fasting slots where booked > F Medics
+    // UI reuses history patterns: hero cards, city chips, hub cards, slot-table
+    // ============================================================
+    var __obCityFilter = 'All';
+    var __obDay = 'today'; // 'today' (D0) | 'tomorrow' (D+1); default landing = today
+    var __obPayload = null;
+    var __obLoadGen = 0;
+    var __liveLoadGen = 0;
+
+    function obDateFromTabs() {
+      var idx = __obDay === 'tomorrow' ? 1 : 0;
+      if (dateTabs && dateTabs.length > idx) return dateTabs[idx].date;
+      if (dateTabs && dateTabs.length) return dateTabs[0].date;
+      // Fallback IST date if tabs not loaded
+      var now = new Date();
+      var ist = new Date(now.getTime() + 5.5 * 60 * 60 * 1000);
+      if (__obDay === 'tomorrow') ist.setUTCDate(ist.getUTCDate() + 1);
+      return ist.toISOString().split('T')[0];
+    }
+
+    function loadOverbookings(forceRefresh) {
+      var date = obDateFromTabs();
+      var gen = ++__obLoadGen;
+      var btn = document.getElementById('refreshBtn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Loading...'; }
+      hideAlert();
+      var dash = document.getElementById('dashboard');
+      dash.textContent = '';
+      var ld = document.createElement('div'); ld.className = 'loading';
+      var sp = document.createElement('div'); sp.className = 'spinner';
+      var lt = document.createElement('p'); lt.style.marginTop = '12px';
+      lt.textContent = 'Loading overbookings for ' + formatDateShort(date) + '...';
+      ld.appendChild(sp); ld.appendChild(lt); dash.appendChild(ld);
+
+      fetch('/api/overbookings?date=' + encodeURIComponent(date) + (forceRefresh ? '&refresh=true' : ''))
+        .then(function(res) {
+          if (res.status === 401) return res.json().then(function(b) {
+            if (b.error === 'TOKEN_EXPIRED' || b.error === 'TOKEN_INVALID') {
+              showAlert(b.error === 'TOKEN_INVALID' ? 'Invalid token. Please paste a valid JWT.' : 'Token expired.');
+              showTokenPage();
+            } else { showAlert('Session expired.'); showLoginPage(); }
+            throw new Error('auth_error');
+          });
+          if (res.status === 403) return res.json().then(function(b) {
+            if (b.error === 'NEED_TOKEN') showTokenPage();
+            throw new Error('need_token');
+          });
+          return res.json();
+        })
+        .then(function(j) {
+          if (gen !== __obLoadGen || currentView !== 'overbookings') return; // stale response after tab switch
+          if (btn) { btn.disabled = false; btn.textContent = 'Refresh'; }
+          if (j.error) { showAlert(j.error); dash.textContent = ''; return; }
+          __obPayload = j;
+          renderOverbookingsPage(j);
+          if (j.cacheAgeMs != null) {
+            var mins = Math.round(j.cacheAgeMs / 60000);
+            document.getElementById('cacheInfo').textContent = mins === 0 ? 'Just refreshed' : 'Cached ' + mins + 'm ago';
+          }
+        })
+        .catch(function(e) {
+          if (gen !== __obLoadGen || currentView !== 'overbookings') return;
+          if (btn) { btn.disabled = false; btn.textContent = 'Refresh'; }
+          if (e.message === 'auth_error' || e.message === 'need_token') return;
+          showAlert('Failed to load overbookings: ' + e.message);
+          dash.textContent = '';
+        });
+    }
+
+    function renderOverbookingsPage(payload) {
+      var dash = document.getElementById('dashboard');
+      dash.textContent = '';
+
+      var page = document.createElement('div');
+      page.className = 'history-page';
+
+      var dayWord = __obDay === 'tomorrow' ? 'Tomorrow' : 'Today';
+      var hdr = document.createElement('div'); hdr.className = 'history-header';
+      var title = document.createElement('h2');
+      title.style.margin = '0'; title.style.fontSize = '18px';
+      title.textContent = 'Overbookings — ' + dayWord + ' (' + payload.date + ')';
+      hdr.appendChild(title);
+      var note = document.createElement('span');
+      note.style.fontSize = '12px'; note.style.color = '#64748b';
+      note.textContent = 'Fasting 6:30–9:30 · overbooking = booked − F Medics per slot';
+      hdr.appendChild(note);
+      page.appendChild(hdr);
+
+      // Today / Tomorrow toggle (chip pattern)
+      var dayWrap = document.createElement('div'); dayWrap.className = 'city-filter';
+      [['Today', 'today'], ['Tomorrow', 'tomorrow']].forEach(function(opt) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'city-chip' + (__obDay === opt[1] ? ' active' : '');
+        b.textContent = opt[0];
+        b.onclick = function() {
+          if (__obDay === opt[1]) return;
+          __obDay = opt[1];
+          loadOverbookings(false);
+        };
+        dayWrap.appendChild(b);
+      });
+      page.appendChild(dayWrap);
+
+      var sum = payload.summary || {};
+      var hero = document.createElement('div'); hero.className = 'history-hero';
+      [
+        { label: 'Cities', value: sum.citiesWithOverbookings || 0, cls: '' },
+        { label: 'Hubs overbooked', value: sum.hubsOverbooked || 0, cls: '' },
+        { label: 'Slots overbooked', value: sum.slotsOverbooked || 0, cls: '' },
+        { label: 'Excess orders', value: sum.excessOrders || 0, cls: 'loss' },
+      ].forEach(function(c) {
+        var d = document.createElement('div'); d.className = 'hero-card ' + c.cls;
+        var l = document.createElement('div'); l.className = 'label'; l.textContent = c.label; d.appendChild(l);
+        var v = document.createElement('div'); v.className = 'value'; v.textContent = String(c.value); d.appendChild(v);
+        hero.appendChild(d);
+      });
+      page.appendChild(hero);
+
+      var warnings = payload.warnings || [];
+      if (warnings.length) {
+        var warnBox = document.createElement('div');
+        warnBox.className = 'alert-banner show';
+        warnBox.style.position = 'static'; warnBox.style.marginBottom = '12px';
+        warnBox.style.background = '#854d0e'; warnBox.style.color = '#fef3c7';
+        warnBox.textContent = 'Partial data — ' + warnings.length + ' fetch issue(s). Not a clean "no overbookings" signal. ' +
+          (warnings.slice(0, 3).join('; ')) + (warnings.length > 3 ? '…' : '');
+        page.appendChild(warnBox);
+      }
+
+      var cities = payload.cities || [];
+      if (!cities.length) {
+        var empty = document.createElement('div'); empty.className = 'empty-state';
+        if (warnings.length) {
+          empty.textContent = 'No overbookings in the hubs that loaded — but some hubs/cities failed to fetch. Refresh or check token.';
+          empty.style.color = '#b45309'; empty.style.fontWeight = '600';
+        } else {
+          empty.textContent = 'No overbookings detected for ' + dayWord.toLowerCase() + ' ✅';
+          empty.style.color = '#16a34a'; empty.style.fontWeight = '600';
+        }
+        page.appendChild(empty);
+        dash.appendChild(page);
+        return;
+      }
+
+      // City filter chips (history pattern)
+      var filterWrap = document.createElement('div'); filterWrap.className = 'city-filter';
+      var selectedCity = __obCityFilter || 'All';
+      if (selectedCity !== 'All' && !cities.some(function(c) { return c.cityName === selectedCity; })) {
+        selectedCity = 'All'; __obCityFilter = 'All';
+      }
+      function makeObChip(label, value, excess) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'city-chip' + (selectedCity === value ? ' active' : '');
+        b.textContent = label + (excess != null ? ' · ' + excess : '');
+        b.onclick = function() { __obCityFilter = value; renderOverbookingsPage(payload); };
+        return b;
+      }
+      filterWrap.appendChild(makeObChip('All cities', 'All', sum.excessOrders || 0));
+      cities.forEach(function(c) {
+        filterWrap.appendChild(makeObChip(c.cityName, c.cityName, c.excessOrders));
+      });
+      page.appendChild(filterWrap);
+
+      var visible = selectedCity === 'All' ? cities : cities.filter(function(c) { return c.cityName === selectedCity; });
+      // Spec: auto-expand cities when ≤ 3 cities with overbookings (or single city filter)
+      var autoExpand = visible.length <= 3 || selectedCity !== 'All';
+
+      visible.forEach(function(city) {
+        var section = document.createElement('div'); section.className = 'city-section';
+        var titleRow = document.createElement('div'); titleRow.className = 'city-section-title collapsible';
+        var chev = document.createElement('span'); chev.className = 'chevron';
+        chev.textContent = autoExpand ? '▼' : '▶';
+        chev.style.marginRight = '8px';
+        var h2 = document.createElement('h2'); h2.style.display = 'inline-flex'; h2.style.alignItems = 'center';
+        h2.appendChild(chev);
+        h2.appendChild(document.createTextNode(city.cityName));
+        titleRow.appendChild(h2);
+        var stats = document.createElement('span'); stats.className = 'city-stats';
+        stats.textContent = city.hubsOverbooked + ' hubs · ' + city.slotsOverbooked + ' slots · ' + city.excessOrders + ' excess';
+        titleRow.appendChild(stats);
+        var excessBadge = document.createElement('span'); excessBadge.className = 'total-slotouts';
+        excessBadge.textContent = '+' + city.excessOrders + ' excess';
+        titleRow.appendChild(excessBadge);
+        section.appendChild(titleRow);
+
+        var hubsWrap = document.createElement('div'); hubsWrap.className = 'hubs-grid';
+        hubsWrap.style.display = autoExpand ? '' : 'none';
+        var rendered = false;
+        function renderHubs() {
+          if (rendered) return;
+          (city.hubs || []).forEach(function(hub) {
+            hubsWrap.appendChild(renderOverbookedHubCard(hub));
+          });
+          rendered = true;
+        }
+        if (autoExpand) { renderHubs(); titleRow.classList.add('open'); }
+        titleRow.onclick = function() {
+          var open = titleRow.classList.toggle('open');
+          chev.textContent = open ? '▼' : '▶';
+          hubsWrap.style.display = open ? '' : 'none';
+          if (open) renderHubs();
+        };
+        section.appendChild(hubsWrap);
+        page.appendChild(section);
+      });
+
+      dash.appendChild(page);
+    }
+
+    function renderOverbookedHubCard(hub) {
+      var card = document.createElement('div'); card.className = 'hub-card';
+      var header = document.createElement('div'); header.className = 'hub-card-header';
+      var name = document.createElement('div'); name.className = 'hub-card-name';
+      name.textContent = shortHub(hub.hubName);
+      header.appendChild(name);
+      var tot = document.createElement('div'); tot.className = 'hub-card-totals';
+      appendStat(tot, 'F Medics', hub.fMedics);
+      appendStat(tot, 'Slots overbooked', hub.slotsOverbooked);
+      appendStat(tot, 'Excess', hub.excessOrders, hub.excessOrders > 0 ? 'loss-hot' : 'loss-ok');
+      header.appendChild(tot);
+      card.appendChild(header);
+
+      var w = document.createElement('div'); w.style.overflowX = 'auto';
+      var t = document.createElement('table'); t.className = 'slot-table';
+      var thead = document.createElement('thead');
+      var hr = document.createElement('tr');
+      ['Slot', 'F Medics', 'Booked', 'Overbooking', 'Request IDs'].forEach(function(c) {
+        var th = document.createElement('th'); th.textContent = c;
+        if (c !== 'Slot' && c !== 'Request IDs') th.style.textAlign = 'right';
+        hr.appendChild(th);
+      });
+      thead.appendChild(hr); t.appendChild(thead);
+      var tbody = document.createElement('tbody');
+      (hub.slots || []).forEach(function(s) {
+        var r = document.createElement('tr');
+        var st = document.createElement('td'); st.textContent = slotLabel(s.slot); r.appendChild(st);
+        addNum(r, s.fMedics);
+        addNum(r, s.booked);
+        var obTd = document.createElement('td'); obTd.className = 'num loss-cell nonzero';
+        obTd.textContent = '+' + s.overbooking;
+        r.appendChild(obTd);
+        var idTd = document.createElement('td');
+        idTd.style.fontSize = '11px'; idTd.style.color = '#334155';
+        var ids = s.requestIds || [];
+        if (!ids.length) {
+          idTd.textContent = s.booked + ' bookings (IDs unavailable)';
+          idTd.style.color = '#94a3b8'; idTd.style.fontStyle = 'italic';
+        } else {
+          var show = ids.slice(0, 8);
+          idTd.textContent = show.join(', ') + (ids.length > 8 ? ' +' + (ids.length - 8) + ' more' : '');
+          idTd.title = ids.join(', ');
+        }
+        r.appendChild(idTd);
+        tbody.appendChild(r);
+      });
+      t.appendChild(tbody); w.appendChild(t); card.appendChild(w);
+      return card;
+    }
+
+    var _origShowLoggedIn = showLoggedIn;
+    showLoggedIn = function(user) { _origShowLoggedIn(user); document.getElementById('viewTabs').style.display = 'flex'; };
+
+    function yesterdayIso() {
+      var d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().split('T')[0];
+    }
+    function todayIso() { return new Date().toISOString().split('T')[0]; }
+    function dayBeforeIso() {
+      var d = new Date(); d.setDate(d.getDate() - 2); return d.toISOString().split('T')[0];
+    }
+
+    // Period helpers. ISO YYYY-MM-DD everywhere. UTC math keeps tz surprises out.
+    function isoPlus(iso, delta) {
+      var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + delta);
+      return d.toISOString().split('T')[0];
+    }
+    function weekRange(anchorIso) {
+      var d = new Date(anchorIso + 'T00:00:00Z');
+      var dow = d.getUTCDay(); // 0=Sun ... 6=Sat
+      var offset = dow === 0 ? -6 : 1 - dow; // Monday start
+      var mon = isoPlus(anchorIso, offset);
+      var sun = isoPlus(mon, 6);
+      return { from: mon, to: sun, label: 'Mon ' + mon.slice(5) + ' – Sun ' + sun.slice(5) };
+    }
+    function monthRange(anchorIso) {
+      var d = new Date(anchorIso + 'T00:00:00Z');
+      var first = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+      var last = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0));
+      var MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return {
+        from: first.toISOString().split('T')[0],
+        to: last.toISOString().split('T')[0],
+        label: MONTHS[first.getUTCMonth()] + ' ' + first.getUTCFullYear()
+      };
+    }
+    function dayRange(iso) { return { from: iso, to: iso, label: iso }; }
+
+    function renderHistoryPage() {
+      var dash = document.getElementById('dashboard');
+      dash.textContent = '';
+      hideAlert();
+
+      var page = document.createElement('div'); page.className = 'history-page';
+
+      // Mode selector: Day / Week / Month
+      var modeWrap = document.createElement('div'); modeWrap.className = 'mode-selector';
+      ['day', 'week', 'month'].forEach(function(mode) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.textContent = mode.charAt(0).toUpperCase() + mode.slice(1); b.dataset.mode = mode;
+        b.className = 'mode-chip';
+        b.onclick = function() { window.__histMode = mode; renderHistoryPage(); };
+        modeWrap.appendChild(b);
+      });
+      if (!window.__histMode) window.__histMode = 'day';
+      modeWrap.querySelectorAll('button').forEach(function(b) {
+        b.classList.toggle('active', b.dataset.mode === window.__histMode);
+      });
+      page.appendChild(modeWrap);
+
+      // Period selector chips based on mode
+      var today = todayIso();
+      var periodWrap = document.createElement('div'); periodWrap.className = 'date-quick';
+      var anchor = window.__histAnchor || today;
+      var choices;
+      if (window.__histMode === 'day') {
+        choices = [
+          { label: 'Today', iso: todayIso() },
+          { label: 'Yesterday', iso: yesterdayIso() },
+          { label: 'Day before', iso: dayBeforeIso() }
+        ];
+      } else if (window.__histMode === 'week') {
+        choices = [
+          { label: 'This week', iso: today },
+          { label: 'Last week', iso: isoPlus(today, -7) },
+          { label: '2 weeks ago', iso: isoPlus(today, -14) }
+        ];
+      } else {
+        choices = [
+          { label: 'This month', iso: today },
+          { label: 'Last month', iso: isoPlus(today.slice(0, 7) + '-01', -1) },
+          { label: 'Prev month', iso: isoPlus(today.slice(0, 7) + '-01', -32) }
+        ];
+      }
+      function chipRange(iso) {
+        if (window.__histMode === 'day') return dayRange(iso);
+        if (window.__histMode === 'week') return weekRange(iso);
+        return monthRange(iso);
+      }
+      choices.forEach(function(c) {
+        var b = document.createElement('button'); b.type = 'button';
+        var r = chipRange(c.iso);
+        b.textContent = c.label;
+        b.title = r.from + ' → ' + r.to;
+        b.dataset.iso = c.iso;
+        b.className = 'date-chip' + ((window.__histAnchor === c.iso) ? ' active' : '');
+        b.onclick = function() { window.__histAnchor = c.iso; renderHistoryPage(); };
+        periodWrap.appendChild(b);
+      });
+      page.appendChild(periodWrap);
+
+      if (!window.__histAnchor) window.__histAnchor = today;
+      var range = chipRange(window.__histAnchor);
+      var rangeLabel = document.createElement('div'); rangeLabel.className = 'period-label';
+      rangeLabel.textContent = range.label;
+      page.appendChild(rangeLabel);
+
+      var statusSpan = document.createElement('span'); statusSpan.id = 'histStatusBadge';
+      page.appendChild(statusSpan);
+
+      var hero = document.createElement('div'); hero.className = 'history-hero'; hero.id = 'histHero';
+      page.appendChild(hero);
+
+      var rollup = document.createElement('div'); rollup.id = 'histRollup'; rollup.className = 'rollup-wrap';
+      page.appendChild(rollup);
+
+      var detail = document.createElement('div'); detail.id = 'histTable';
+      page.appendChild(detail);
+
+      var tmpl = document.getElementById('historyAppendixTemplate');
+      if (tmpl) page.appendChild(tmpl.content.cloneNode(true));
+
+      dash.appendChild(page);
+
+      refreshHistory(range);
+    }
+
+    function refreshHistory(range) {
+      var statusBadge = document.getElementById('histStatusBadge');
+      var hero = document.getElementById('histHero');
+      var rollup = document.getElementById('histRollup');
+      var detail = document.getElementById('histTable');
+      if (detail) detail.textContent = '';
+      if (rollup) rollup.textContent = '';
+      if (hero) hero.textContent = '';
+      if (statusBadge) { statusBadge.textContent = ''; statusBadge.className = ''; }
+
+      if (window.__histMode === 'day') {
+        fetch('/api/history?date=' + encodeURIComponent(range.from))
+          .then(function(r) { return r.json(); })
+          .then(function(j) {
+            if (j.error) { showAlert(j.error); return; }
+            var cities = j.data || [];
+            var hubRows = [];
+            var totals = { xn: 0, bn: 0, ba: 0, ca: 0, sr: 0, cdl: 0, fulfilled: 0 };
+            cities.forEach(function(c) {
+              c.hubs.forEach(function(h) {
+                hubRows.push({ hubId: h.hubId, hubName: h.hubName, cityName: c.cityName,
+                               xn: h.xn, bn: h.bn, ba: h.ba, ca: h.ca, sr: h.sr, cdl: h.cdl,
+                               fulfilled: h.fulfilled });
+                totals.xn += h.xn; totals.bn += h.bn; totals.ba += h.ba;
+                totals.ca += h.ca; totals.sr += h.sr; totals.cdl += h.cdl;
+                totals.fulfilled += h.fulfilled;
+              });
+            });
+            renderPeriodHero(hero, totals, hubRows.length);
+            renderRollupTable(rollup, hubRows);
+            if (detail) renderHistoryDay(detail, null, cities, range.from);
+          })
+          .catch(function(e) { showAlert('Failed to load: ' + e.message); });
+      } else {
+        fetch('/api/history/range?from=' + range.from + '&to=' + range.to + '&groupBy=hub')
+          .then(function(r) { return r.json(); })
+          .then(function(j) {
+            if (j.error) { showAlert(j.error); return; }
+            var hubRows = (j.rows || []).map(function(r) {
+              return {
+                hubId: r.hubId, hubName: r.label, cityName: r.cityName,
+                xn: 0,
+                bn: r.bn || 0, ba: r.ba || 0, ca: r.ca || 0,
+                sr: r.sr || 0, cdl: r.cdl || 0, fulfilled: r.fulfilled || 0
+              };
+            });
+            var totals = { xn: 0, bn: 0, ba: 0, ca: 0, sr: 0, cdl: 0, fulfilled: 0 };
+            hubRows.forEach(function(h) {
+              totals.bn += h.bn; totals.ba += h.ba; totals.ca += h.ca;
+              totals.sr += h.sr; totals.cdl += h.cdl; totals.fulfilled += h.fulfilled;
+            });
+            renderPeriodHero(hero, totals, hubRows.length);
+            renderRollupTable(rollup, hubRows);
+          })
+          .catch(function(e) { showAlert('Failed to load: ' + e.message); });
+      }
+    }
+
+    function renderPeriodHero(hero, totals, hubCount) {
+      if (!hero) return;
+      hero.textContent = '';
+      var cdlPct = totals.ba > 0 ? (totals.cdl / totals.ba * 100) : 0;
+      var cards = [
+        { label: 'Hubs tracked', value: hubCount, cls: '' },
+        { label: 'Roster (Xn)', value: totals.xn, cls: '' },
+        { label: 'Initial bookings (Bn)', value: totals.bn, cls: '' },
+        { label: 'Bookings to service (Ba)', value: totals.ba, cls: '' },
+        { label: 'Cancellations (Ca)', value: totals.ca, cls: '' },
+        { label: 'Shrinkage (Sr)', value: totals.sr, cls: 'loss' },
+        { label: 'Combined demand loss (CDL)', value: totals.cdl, cls: 'loss' },
+        { label: 'Demand loss % (CDL %)', value: cdlPct.toFixed(1) + '%', cls: 'loss' }
+      ];
+      cards.forEach(function(c) {
+        var d = document.createElement('div'); d.className = 'hero-card ' + c.cls;
+        var l = document.createElement('div'); l.className = 'label'; l.textContent = c.label; d.appendChild(l);
+        var v = document.createElement('div'); v.className = 'value'; v.textContent = c.value; d.appendChild(v);
+        hero.appendChild(d);
+      });
+    }
+
+    function renderRollupTable(wrap, hubRows) {
+      if (!wrap) return;
+      wrap.textContent = '';
+      if (hubRows.length === 0) {
+        var empty = document.createElement('div'); empty.className = 'empty-state'; empty.textContent = 'No data for this period.';
+        wrap.appendChild(empty); return;
+      }
+      renderTrendTableInto(wrap, hubRows);
+    }
+
+    function loadMedicReliability(anchorDate) {
+      var el = document.getElementById('histMedics');
+      if (!el) return;
+      el.textContent = '';
+      var startD = new Date(anchorDate); startD.setDate(startD.getDate() - 6);
+      var start = startD.toISOString().split('T')[0];
+      fetch('/api/history/medics?from=' + start + '&to=' + anchorDate)
+        .then(function(r) { return r.json(); })
+        .then(function(j) {
+          el.textContent = '';
+          if (j.error) { el.textContent = j.error; return; }
+          renderMedicTable(el, j.rows || []);
+        })
+        .catch(function(e) { el.textContent = 'Failed: ' + e.message; });
+    }
+
+    function renderMedicTable(el, rows) {
+      if (rows.length === 0) {
+        var empty = document.createElement('div'); empty.className = 'empty-state'; empty.textContent = 'No medic data in this range.';
+        el.appendChild(empty); return;
+      }
+      var tbl = document.createElement('table');
+      var thead = document.createElement('thead');
+      var hr = document.createElement('tr');
+      ['Medic','City','Hubs','Planned','Present','Missed','Reliability','Missed dates'].forEach(function(c, idx) {
+        var th = document.createElement('th'); th.textContent = c;
+        if (idx >= 3 && idx <= 6) th.style.textAlign = 'right';
+        hr.appendChild(th);
+      });
+      thead.appendChild(hr); tbl.appendChild(thead);
+      var tbody = document.createElement('tbody');
+      rows.forEach(function(r) {
+        var tr = document.createElement('tr');
+        addTd(tr, r.medicName);
+        addTd(tr, r.primaryCity || '—');
+        addTd(tr, r.hubs.length === 1 ? r.hubs[0] : r.hubs.length + ' hubs');
+        addTdNum(tr, r.plannedDays);
+        addTdNum(tr, r.presentDays);
+        var missed = document.createElement('td'); missed.className = 'num';
+        missed.textContent = r.missedDays;
+        if (r.missedDays > 0) { missed.style.color = '#dc2626'; missed.style.fontWeight = '700'; }
+        tr.appendChild(missed);
+        var rel = document.createElement('td'); rel.className = 'num';
+        if (r.reliability == null) { rel.textContent = '—'; rel.style.color = '#94a3b8'; }
+        else {
+          var pct = Math.round(r.reliability * 100);
+          rel.textContent = pct + '%';
+          rel.style.fontWeight = '600';
+          if (pct >= 95) rel.style.color = '#16a34a';
+          else if (pct >= 85) rel.style.color = '#d97706';
+          else rel.style.color = '#dc2626';
+        }
+        tr.appendChild(rel);
+        var md = document.createElement('td');
+        md.textContent = r.missedDates.length === 0 ? '—' : r.missedDates.map(function(d) { return d.slice(5); }).join(', ');
+        md.style.fontSize = '12px'; md.style.color = '#64748b';
+        tr.appendChild(md);
+        tbody.appendChild(tr);
+      });
+      tbl.appendChild(tbody);
+      var wrap = document.createElement('div'); wrap.style.overflowX = 'auto';
+      wrap.appendChild(tbl);
+      el.appendChild(wrap);
+    }
+
+    function addTd(tr, text) { var td = document.createElement('td'); td.textContent = text; tr.appendChild(td); }
+    function addTdNum(tr, v) { var td = document.createElement('td'); td.className = 'num'; td.textContent = v; tr.appendChild(td); }
+
+    function appendLegendItem(parent, color, label) {
+      var span = document.createElement('span');
+      var sw = document.createElement('span'); sw.className = 'swatch'; sw.style.background = color; span.appendChild(sw);
+      span.appendChild(document.createTextNode(label));
+      parent.appendChild(span);
+    }
+
+    function loadHistoryDay(date) {
+      var container = document.getElementById('histTable');
+      var hero = document.getElementById('histHero');
+      container.textContent = '';
+      hero.textContent = '';
+      var ld = document.createElement('div'); ld.className = 'loading';
+      var sp = document.createElement('div'); sp.className = 'spinner';
+      var lt = document.createElement('p'); lt.style.marginTop = '12px'; lt.textContent = 'Loading ' + date + '...';
+      ld.appendChild(sp); ld.appendChild(lt);
+      container.appendChild(ld);
+
+      fetch('/api/history?date=' + encodeURIComponent(date))
+        .then(function(r) { return r.json(); })
+        .then(function(j) {
+          container.textContent = '';
+          if (j.error) { showAlert(j.error); return; }
+          renderHistoryDay(container, hero, j.data || [], date);
+        })
+        .catch(function(e) {
+          container.textContent = '';
+          showAlert('Failed to load history: ' + e.message);
+        });
+    }
+
+    function renderHistoryDay(container, hero, cities, date) {
+      container.textContent = '';
+      var totals = { xn: 0, bn: 0, ba: 0, ca: 0, sr: 0, cdl: 0, fulfilled: 0 };
+      var hubCount = 0;
+      var worstStatus = 'ok';
+      var statusRank = { ok: 0, polls_incomplete: 1, reconstructed_plan: 2, polls_missing: 3, plan_missing: 4, day_in_progress: 5 };
+      for (var i = 0; i < cities.length; i++) {
+        for (var k = 0; k < cities[i].hubs.length; k++) {
+          var h = cities[i].hubs[k];
+          totals.xn += h.xn; totals.bn += h.bn; totals.ba += h.ba;
+          totals.ca += h.ca; totals.sr += h.sr; totals.cdl += h.cdl;
+          totals.fulfilled += h.fulfilled;
+          hubCount++;
+          if (statusRank[h.dataStatus] > statusRank[worstStatus]) worstStatus = h.dataStatus;
+        }
+      }
+
+      var badge = document.getElementById('histStatusBadge');
+      if (badge) {
+        badge.className = 'status-badge status-' + worstStatus;
+        badge.textContent = STATUS_LABEL[worstStatus] || worstStatus;
+      }
+
+      if (hero) renderHero(hero, totals, hubCount);
+
+      if (hubCount === 0) {
+        var empty = document.createElement('div'); empty.className = 'empty-state';
+        empty.textContent = 'No data for ' + date + '. Polls only start from when this feature is deployed.';
+        container.appendChild(empty);
+        return;
+      }
+
+      // City filter chips — lets user focus the hub-card view on one city.
+      // "All" default; chips ordered by loss desc so worst city sits first.
+      var filterWrap = document.createElement('div'); filterWrap.className = 'city-filter';
+      var selectedCity = window.__histCityFilter || 'All';
+      if (selectedCity !== 'All' && !cities.some(function(c) { return c.cityName === selectedCity; })) {
+        selectedCity = 'All'; window.__histCityFilter = 'All';
+      }
+      function makeChip(label, value, loss) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.className = 'city-chip' + (selectedCity === value ? ' active' : '');
+        b.textContent = label + (loss != null ? ' · ' + loss : '');
+        b.onclick = function() { window.__histCityFilter = value; renderHistoryDay(container, hero, cities, date); };
+        return b;
+      }
+      var allCdl = cities.reduce(function(a, c) { return a + c.hubs.reduce(function(x, h) { return x + h.cdl; }, 0); }, 0);
+      filterWrap.appendChild(makeChip('All cities', 'All', allCdl));
+      cities.forEach(function(c) {
+        var lo = c.hubs.reduce(function(a, h) { return a + h.cdl; }, 0);
+        filterWrap.appendChild(makeChip(c.cityName, c.cityName, lo));
+      });
+      container.appendChild(filterWrap);
+
+      var visibleCities = selectedCity === 'All' ? cities : cities.filter(function(c) { return c.cityName === selectedCity; });
+      // When a single city is filtered, auto-expand it; otherwise all collapsed.
+      var expandByDefault = selectedCity !== 'All';
+      for (var ci = 0; ci < visibleCities.length; ci++) {
+        (function(city) {
+          var section = document.createElement('div'); section.className = 'city-section';
+          var title = document.createElement('div'); title.className = 'city-section-title collapsible';
+          var chev = document.createElement('span'); chev.className = 'chevron'; chev.textContent = expandByDefault ? '▼' : '▶';
+          chev.style.marginRight = '8px';
+          var h2 = document.createElement('h2'); h2.style.display = 'inline-flex'; h2.style.alignItems = 'center';
+          h2.appendChild(chev); h2.appendChild(document.createTextNode(city.cityName));
+          title.appendChild(h2);
+          var stats = document.createElement('span'); stats.className = 'city-stats';
+          var cityCdl = city.hubs.reduce(function(a, x) { return a + x.cdl; }, 0);
+          var cityBa = city.hubs.reduce(function(a, x) { return a + x.ba; }, 0);
+          var cityBn = city.hubs.reduce(function(a, x) { return a + x.bn; }, 0);
+          var cityXn = city.hubs.reduce(function(a, x) { return a + x.xn; }, 0);
+          var citySr = city.hubs.reduce(function(a, x) { return a + x.sr; }, 0);
+          var cityCa = city.hubs.reduce(function(a, x) { return a + x.ca; }, 0);
+          var cityPct = cityBa > 0 ? (cityCdl / cityBa * 100) : 0;
+          stats.textContent = city.hubs.length + ' hubs · Xn ' + cityXn + ' · Bn ' + cityBn + ' · Ba ' + cityBa + ' · Ca ' + cityCa + ' · Sr ' + citySr + ' · CDL ' + cityCdl + ' (' + cityPct.toFixed(1) + '%)';
+          title.appendChild(stats);
+          section.appendChild(title);
+
+          var hubsWrap = document.createElement('div'); hubsWrap.className = 'hubs-grid';
+          hubsWrap.style.display = expandByDefault ? '' : 'none';
+          // Lazily render hub cards only on first expand — keeps the initial
+          // render fast when all 5 cities are collapsed.
+          var rendered = expandByDefault;
+          function renderHubs() {
+            if (rendered) return;
+            for (var hi = 0; hi < city.hubs.length; hi++) {
+              hubsWrap.appendChild(renderHubCard(city.hubs[hi]));
+            }
+            rendered = true;
+          }
+          if (expandByDefault) renderHubs();
+          title.onclick = function() {
+            var open = title.classList.toggle('open');
+            chev.textContent = open ? '▼' : '▶';
+            hubsWrap.style.display = open ? '' : 'none';
+            if (open) renderHubs();
+          };
+          if (expandByDefault) title.classList.add('open');
+
+          section.appendChild(hubsWrap);
+          container.appendChild(section);
+        })(visibleCities[ci]);
+      }
+    }
+
+    function renderHubCard(hub) {
+      var card = document.createElement('div'); card.className = 'hub-card';
+      var header = document.createElement('div'); header.className = 'hub-card-header';
+      var name = document.createElement('div'); name.className = 'hub-card-name'; name.textContent = shortHub(hub.hubName);
+      header.appendChild(name);
+      var tot = document.createElement('div'); tot.className = 'hub-card-totals';
+      var cdlPct = hub.ba > 0 ? (hub.cdl / hub.ba * 100) : 0;
+      appendStat(tot, 'Roster (Xn)', hub.xn);
+      appendStat(tot, 'Initial bookings (Bn)', hub.bn);
+      appendStat(tot, 'Bookings to service (Ba)', hub.ba);
+      appendStat(tot, 'Cancellations (Ca)', hub.ca, hub.ca > 0 ? 'loss-warn' : '');
+      appendStat(tot, 'Shrinkage (Sr)', hub.sr, hub.sr > 0 ? 'loss-hot' : 'loss-ok');
+      appendStat(tot, 'Combined demand loss (CDL)', hub.cdl, hub.cdl > 0 ? 'loss-hot' : 'loss-ok');
+      appendStat(tot, 'Demand loss % (CDL %)', cdlPct.toFixed(1) + '%', hub.cdl > 0 ? 'loss-hot' : 'loss-ok');
+      header.appendChild(tot);
+      card.appendChild(header);
+
+      card.appendChild(renderBucketTable(hub));
+
+      if (hub.absentMedics && hub.absentMedics.length > 0) {
+        var abList = document.createElement('div'); abList.className = 'absent-list';
+        abList.appendChild(document.createTextNode('Didn’t turn up: '));
+        hub.absentMedics.forEach(function(m) {
+          var sp = document.createElement('span'); sp.className = 'name';
+          sp.textContent = m.medicName + ' (' + m.medicId + ')';
+          abList.appendChild(sp);
+        });
+        card.appendChild(abList);
+      }
+      return card;
+    }
+
+    function addNum(row, v) {
+      var td = document.createElement('td'); td.className = 'num'; td.textContent = v; row.appendChild(td);
+    }
+
+    function appendStat(parent, label, value, cls) {
+      if (parent.childElementCount > 0) parent.appendChild(document.createTextNode(' · '));
+      var wrap = document.createElement('span');
+      wrap.appendChild(document.createTextNode(label + ' '));
+      var b = document.createElement('b');
+      if (cls) b.className = cls;
+      b.textContent = String(value);
+      wrap.appendChild(b);
+      parent.appendChild(wrap);
+    }
+
+    function renderBucketTable(hub) {
+      var w = document.createElement('div'); w.style.overflowX = 'auto';
+      var t = document.createElement('table'); t.className = 'slot-table';
+      var thead = document.createElement('thead');
+      var hr = document.createElement('tr');
+      var cols = [
+        'Slot',
+        'Roster (Xn)',
+        'Initial bookings (Bn)',
+        'Bookings to service (Ba)',
+        'Cancellations (Ca)',
+        'Actual medics (Xa)',
+        'Shrinkage (Sr)',
+        'Combined demand loss (CDL)',
+        'Missing medics'
+      ];
+      cols.forEach(function(c) { var th = document.createElement('th'); th.textContent = c; if (c !== 'Slot') th.style.textAlign = 'right'; hr.appendChild(th); });
+      thead.appendChild(hr); t.appendChild(thead);
+      var tbody = document.createElement('tbody');
+      for (var i = 0; i < hub.buckets.length; i++) {
+        var b = hub.buckets[i];
+        var r = document.createElement('tr');
+        if (b.projected) r.className = 'projected';
+        var bt = document.createElement('td'); bt.textContent = b.bucket + (b.projected ? '  (expected)' : ''); r.appendChild(bt);
+        addNum(r, b.xn);
+        addNum(r, b.bn);
+        addNum(r, b.ba);
+        var caTd = document.createElement('td'); caTd.className = 'num'; caTd.textContent = b.ca || 0;
+        if ((b.ca || 0) > 0) caTd.style.color = '#b45309';
+        r.appendChild(caTd);
+        var unpolled = b.pollMissing && !b.projected;
+        var xaTd = document.createElement('td'); xaTd.className = 'num'; xaTd.textContent = b.xa;
+        if (unpolled) { xaTd.style.color = '#94a3b8'; xaTd.title = 'No poll — assuming Xn'; }
+        r.appendChild(xaTd);
+        var srTd = document.createElement('td'); srTd.className = 'num'; srTd.textContent = b.sr || 0;
+        if ((b.sr || 0) > 0) { srTd.style.color = '#dc2626'; srTd.style.fontWeight = '600'; }
+        r.appendChild(srTd);
+        var cdlTd = document.createElement('td'); cdlTd.className = 'num loss-cell' + ((b.cdl || 0) > 0 ? ' nonzero' : ' zero');
+        cdlTd.textContent = b.cdl || 0;
+        if (unpolled && (b.cdl || 0) > 0) { cdlTd.style.fontStyle = 'italic'; cdlTd.title = 'Plan-ceiling CDL (no poll data)'; }
+        r.appendChild(cdlTd);
+        var namesTd = document.createElement('td');
+        var names = (b.absentMedicNamesAtBucket || []);
+        if (b.pollMissing && !b.projected) { namesTd.textContent = '—'; namesTd.style.color = '#94a3b8'; }
+        else if (names.length === 0) { namesTd.textContent = '—'; namesTd.style.color = '#94a3b8'; }
+        else {
+          namesTd.textContent = names.join(', ');
+          namesTd.style.color = '#dc2626'; namesTd.style.fontSize = '11px';
+          namesTd.style.whiteSpace = 'normal';
+        }
+        r.appendChild(namesTd);
+        tbody.appendChild(r);
+      }
+      t.appendChild(tbody);
+      w.appendChild(t);
+      return w;
+    }
+
+    // Hero is owned by refreshHistory via renderPeriodHero — renderHistoryDay
+    // no longer paints it. Keep as a no-op for legacy call sites.
+    function renderHero() { /* no-op */ }
+
+    function renderTrendTableInto(el, hubRows) {
+      if (!el) return;
+      if (hubRows.length === 0) return;
+      var t = document.createElement('table'); t.className = 'trend-data-table';
+      var thead = document.createElement('thead');
+      var hr = document.createElement('tr');
+      [
+        'City / Hub',
+        'Initial bookings (Bn)',
+        'Bookings to service (Ba)',
+        'Cancellations (Ca)',
+        'Shrinkage (Sr)',
+        'Combined demand loss (CDL)',
+        'Demand loss % (CDL %)'
+      ].forEach(function(c, i) {
+        var th = document.createElement('th'); th.textContent = c; if (i > 0) th.style.textAlign = 'right'; hr.appendChild(th);
+      });
+      thead.appendChild(hr); t.appendChild(thead);
+      var tb = document.createElement('tbody');
+
+      var tot = { bn: 0, ba: 0, ca: 0, sr: 0, cdl: 0 };
+      hubRows.forEach(function(h) { tot.bn += h.bn; tot.ba += h.ba; tot.ca += h.ca; tot.sr += h.sr; tot.cdl += h.cdl; });
+
+      var byCity = {};
+      hubRows.forEach(function(h) {
+        if (!byCity[h.cityName]) byCity[h.cityName] = { cityName: h.cityName, bn: 0, ba: 0, ca: 0, sr: 0, cdl: 0, hubs: [] };
+        byCity[h.cityName].bn += h.bn;
+        byCity[h.cityName].ba += h.ba;
+        byCity[h.cityName].ca += h.ca;
+        byCity[h.cityName].sr += h.sr;
+        byCity[h.cityName].cdl += h.cdl;
+        byCity[h.cityName].hubs.push(h);
+      });
+      var cities = Object.values(byCity).sort(function(a, b) { return b.cdl - a.cdl; });
+      cities.forEach(function(c) {
+        var cr = document.createElement('tr'); cr.className = 'city-row expandable';
+        var chev = document.createElement('span'); chev.className = 'chevron'; chev.textContent = '▶'; chev.style.marginRight = '6px';
+        var lb = document.createElement('td'); lb.appendChild(chev); lb.appendChild(document.createTextNode(c.cityName + ' (' + c.hubs.length + ' hubs)')); lb.style.fontWeight = '600'; cr.appendChild(lb);
+        appendDataRow(cr, c);
+        tb.appendChild(cr);
+
+        var hubRowsEls = c.hubs.slice().sort(function(a,b){return b.cdl - a.cdl;}).map(function(h) {
+          var hr2 = document.createElement('tr'); hr2.className = 'hub-row-inline'; hr2.style.display = 'none';
+          var hlb = document.createElement('td'); hlb.style.paddingLeft = '32px'; hlb.style.color = '#475569'; hlb.textContent = shortHub(h.hubName); hr2.appendChild(hlb);
+          appendDataRow(hr2, h);
+          return hr2;
+        });
+        hubRowsEls.forEach(function(el) { tb.appendChild(el); });
+        cr.onclick = function() {
+          var open = cr.classList.toggle('open');
+          chev.textContent = open ? '▼' : '▶';
+          hubRowsEls.forEach(function(el) { el.style.display = open ? '' : 'none'; });
+        };
+      });
+
+      var totTr = document.createElement('tr'); totTr.className = 'total';
+      var totLb = document.createElement('td'); totLb.textContent = 'Total'; totLb.style.fontWeight = '700'; totTr.appendChild(totLb);
+      appendDataRow(totTr, tot, true);
+      tb.appendChild(totTr);
+
+      t.appendChild(tb);
+      el.appendChild(t);
+    }
+
+    function appendDataRow(tr, r, bold) {
+      function td(v, color) {
+        var x = document.createElement('td'); x.className = 'num'; x.textContent = v;
+        if (bold) x.style.fontWeight = '700';
+        if (color) x.style.color = color;
+        tr.appendChild(x);
+      }
+      td(r.bn || 0);
+      td(r.ba || 0);
+      td(r.ca || 0, (r.ca || 0) > 0 ? '#b45309' : '');
+      td(r.sr || 0, (r.sr || 0) > 0 ? '#dc2626' : '');
+      td(r.cdl || 0, (r.cdl || 0) > 0 ? '#dc2626' : '');
+      var pct = (r.ba || 0) > 0 ? ((r.cdl || 0) / r.ba * 100) : 0;
+      var pTd = document.createElement('td'); pTd.className = 'num'; pTd.textContent = pct.toFixed(1) + '%';
+      if (pct >= 5) pTd.style.color = '#dc2626'; else if (pct > 0) pTd.style.color = '#b45309';
+      if (bold) pTd.style.fontWeight = '700';
+      tr.appendChild(pTd);
+    }
+
+  </script>
+</body>
+</html>

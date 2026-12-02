@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "name": "supplyshift-public",
+  "title": "SupplyShift \u2014 Workforce Capacity, Slot Overbooking & Shift Movement Tower",
+  "description": "Field Workforce Shift-Rostering, Slot Capacity & Overbooking Loss Optimizer: demand-curve simulator, slot-cap recommender, and plan-vs-actual utilization tracker.",
+  "license": "MIT",
+  "url": "https://mohan-n-swamy.github.io/repos/supplyshift-public/",
+  "repository": "https://github.com/mohan-n-swamy/supplyshift-public",
+  "documentationUrl": "https://mohan-n-swamy.github.io/repos/supplyshift-public/llms-full.txt",
+  "llmsTxtUrl": "https://mohan-n-swamy.github.io/repos/supplyshift-public/llms.txt",
+  "aiManifestUrl": "https://mohan-n-swamy.github.io/repos/supplyshift-public/ai-manifest.json",
+  "capabilities": [
+    "Per-hub utilization and 15-minute slot overbooking detector (`src/overbookings.ts`) with exact City -> Hub -> Slot reconciliation.",
+    "Ordered P0..P5 donor-hub staff movement recommender (`src/movement-engine.ts`) with donor safety floors and standby activation fallbacks.",
+    "Largest-cover same-address / household batching calculator (`sameHomeSavings` in `src/sheets-client.ts`).",
+    "Append-only SQLite snapshot scheduler (`plan_snapshots`, `availability_polls`, `demand_snapshots`) with 1-hour stale-lock recovery (`src/jobs/job-runs.ts`).",
+    "Per-30-minute bucket Combined Demand Loss (`CDL(t) = max(0, Ba(t) - Xa(t))`) derivation engine (`src/history/derive.ts`)."
+  ],
+  "keywords": [
+    "workforce-management",
+    "shift-scheduling",
+    "capacity-planning",
+    "operations-research",
+    "field-operations",
+    "demand-forecasting",
+    "typescript",
+    "docker",
+    "open-source"
+  ]
+}

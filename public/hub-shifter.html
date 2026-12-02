@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Specialist Hub Shift Suggester — how to read it</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..900,0..100,0..1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/explainer.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="/explainer.html"><span class="dot"></span>Central Ops Toolkit</a>
+    <span class="pill">Tab one &middot; Specialist Hub Shift Suggester</span>
+    <nav>
+      <a href="/explainer.html">Overview</a>
+      <a href="/hub-shifter.html" class="current">Specialist Hub Shift Suggester</a>
+      <a href="/cdl.html">CDL</a>
+      <a href="/same-home.html">Same Home Sweeper</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page">
+
+  <aside class="toc" aria-label="Contents">
+    <div class="toc-label">Contents</div>
+    <ol>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#what">What it does</a></li>
+      <li><a href="#how">How to use it</a></li>
+      <li><a href="#read">Reading a hub row</a></li>
+      <li><a href="#colors">Utilization colors</a></li>
+      <li><a href="#rules">Movement rules</a></li>
+      <li><a href="#ritual">Daily ritual</a></li>
+      <li><a href="#flags">Red flags</a></li>
+    </ol>
+  </aside>
+
+  <main>
+
+    <section class="hero">
+      <div class="eyebrow"><span class="bar"></span> Tab one &middot; Specialist Hub Shift Suggester</div>
+      <h1>Where the medics <em>should be</em>, right now.</h1>
+      <p class="hero-sub">Real-time utilization across five cities and every active hub. Tells you, at a glance, which hubs are drowning and which ones can spare a medic. And if you can't see the answer yourself, the Movement ladder does.</p>
+      <div class="hero-meta">
+        <span><strong>Open it at</strong> &nbsp;<a href="https://supplyshift.ops.example.org" style="color: var(--clay); text-decoration: none;">supplyshift.ops.example.org</a></span>
+        <span><strong>Audience</strong> &nbsp;Ops on duty / HMO</span>
+        <span><strong>Refresh</strong> &nbsp;every 30 min</span>
+      </div>
+    </section>
+
+    <section class="sec" id="problem">
+      <div class="sec-head"><div class="sec-num">01</div><h2>The problem.</h2></div>
+      <p class="lead dropcap">Demand never lands evenly. One morning Midtown is flat-out while Metro Central has medics staring at empty slots; the next morning it flips. Without a live view, ops discovers the imbalance only when customers start complaining — by which point the damage is already on the leaderboard. You need to <em>see it</em> while you can still move a medic.</p>
+      <p style="color: var(--ink-2); font-size: 17px;">The old way: phone calls between HMOs, spreadsheets on WhatsApp, and guesswork about whose hub is quiet. The new way is this tab — one screen, every city, every shift, refreshed every half hour.</p>
+    </section>
+
+    <section class="sec" id="what">
+      <div class="sec-head"><div class="sec-num">02</div><h2>What it does.</h2></div>
+      <p class="lead">The Specialist Hub Shift Suggester is a living utilization map. For every hub, in every shift, in every city, it shows four numbers and one colour. When a hub is in trouble, the Movement panel tells you who to pull in — from where, with what priority.</p>
+
+      <div class="row-2" style="margin-top: 8px;">
+        <div>
+          <h3>What it reads</h3>
+          <p style="color: var(--ink-2);">The Scheduler API, once every 30 minutes. For each city it pulls the hub list, each hub's assigned medics, and the demand (bookings) slotted across the day.</p>
+        </div>
+        <div>
+          <h3>What it computes</h3>
+          <p style="color: var(--ink-2);">Per hub, per shift: slots (medics × interval), bookings, utilization %, slot-outs (demand you're turning away). Also: a movement graph — who can donate to whom, who's too warm to help.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top: 40px;">The shifts</h3>
+      <ul style="color: var(--ink-2); padding-left: 20px; margin: 14px 0 0;">
+        <li><b>Fasting</b> &mdash; 06:30 – 09:30</li>
+        <li><b>S1 Non-Fasting</b> &mdash; 09:30 – 14:30</li>
+        <li><b>S2</b> &mdash; 14:30 – 22:30</li>
+        <li><b>S3</b> &mdash; 22:30 – 06:30 (wraps past midnight)</li>
+      </ul>
+
+      <h3 style="margin-top: 28px;">The cities</h3>
+      <p style="color: var(--ink-2); margin: 10px 0 0;">Bengaluru &middot; Hyderabad &middot; Mumbai &middot; Noida &middot; Gurugram. Each collapsible. Click a hub card to drill into per-medic detail.</p>
+    </section>
+
+    <section class="sec" id="how">
+      <div class="sec-head"><div class="sec-num">03</div><h2>How to use it.</h2></div>
+      <p class="lead">Two habits. Open it at the start of your shift and leave it open. Act on every Rule 0 trigger — the ladder will tell you exactly who to move.</p>
+
+      <h3 id="read" style="margin-top: 12px;">Reading a hub row</h3>
+      <p style="color: var(--ink-2); margin-bottom: 20px;">Four numbers per hub. Once you've seen the pattern, each row takes about three seconds.</p>
+
+      <div class="row-reader">
+        <div class="header">
+          <span>Hub</span>
+          <span style="text-align: right;">Medics</span>
+          <span style="text-align: right;">Slots</span>
+          <span style="text-align: right;">Bookings</span>
+          <span style="text-align: right;">Util · Outs</span>
+        </div>
+        <div class="hub-row">
+          <span class="name">Midtown</span>
+          <span class="num">6</span>
+          <span class="num">30</span>
+          <span class="num">9</span>
+          <span style="text-align: right;"><span class="util g">30%</span></span>
+        </div>
+        <div class="hub-row">
+          <span class="name">Metro Central</span>
+          <span class="num">5</span>
+          <span class="num">25</span>
+          <span class="num">17</span>
+          <span style="text-align: right;"><span class="util o">68%</span></span>
+        </div>
+        <div class="hub-row">
+          <span class="name">Southgate</span>
+          <span class="num">4</span>
+          <span class="num">20</span>
+          <span class="num">24</span>
+          <span style="text-align: right;"><span class="util r">120% · 4</span></span>
+        </div>
+      </div>
+
+      <div class="row-2" style="margin-top: 32px;">
+        <div>
+          <h3>Slots = Medics × interval</h3>
+          <p style="color: var(--ink-2);">A 30-minute hub fits 5 slots per medic per shift. A 45-minute hub fits 4. So slots is a derived capacity number — not something you configure live. If it looks off, the hub interval in the source sheet is wrong, not the dashboard.</p>
+        </div>
+        <div>
+          <h3>Slot-outs = demand turned away</h3>
+          <p style="color: var(--ink-2);">When bookings exceed slots, the surplus is <b>slot-outs</b>. This is the number that matters most. The Southgate row above has four — four customers who wanted a slot they couldn't get.</p>
+        </div>
+      </div>
+
+      <h3 id="colors" style="margin-top: 44px;">Utilization colors</h3>
+      <div class="colors">
+        <div class="color">
+          <span class="swatch" style="background: var(--sage);"></span>
+          <span class="label">≤ 30% util</span>
+          <h4>Green. Quiet.</h4>
+          <p>Plenty of headroom. First candidate as a <b>donor hub</b> when a neighbour needs help.</p>
+        </div>
+        <div class="color">
+          <span class="swatch" style="background: var(--butter);"></span>
+          <span class="label">30 – 60% util</span>
+          <h4>Yellow. Healthy.</h4>
+          <p>Comfortable rate. Can donate if the surplus is genuine; watch it more carefully.</p>
+        </div>
+        <div class="color">
+          <span class="swatch" style="background: var(--ember);"></span>
+          <span class="label">60 – 80% util</span>
+          <h4>Orange. Warm.</h4>
+          <p>Getting full. Keep an eye on it. Not a donor anymore — it might be on the receiving end soon.</p>
+        </div>
+        <div class="color">
+          <span class="swatch" style="background: var(--flag);"></span>
+          <span class="label">&gt; 80% util</span>
+          <h4>Red. Hot.</h4>
+          <p>Triggers the movement rules. The Action panel opens and walks the ladder.</p>
+        </div>
+      </div>
+
+      <h3 id="rules" style="margin-top: 60px;">Movement rules — the eight-rung ladder</h3>
+      <p style="color: var(--ink-2); margin-bottom: 24px;">When a hub crosses the trigger, the Action panel fires. Act on the highest rung that applies. Don't skip to escalation before the lower rungs are exhausted.</p>
+
+      <div class="rules">
+        <div class="rule" data-pip="r">
+          <span class="tag"><span class="pip"></span>Rule 0 &mdash; Trigger</span>
+          <h3>Hub has slot-outs, or ≥80% util.</h3>
+          <p>The trip-wire. Once either is true, the city's Action panel opens. Alerts fire <em>before</em> capacity is fully gone — you have a window to act.</p>
+        </div>
+        <div class="rule">
+          <span class="tag"><span class="pip"></span>Rule 1 &mdash; Donor match</span>
+          <h3>Find a nearby hub with &lt;80% util.</h3>
+          <p>Priority order P0 → P3 from the rules sheet. First donor found wins. Card shows source → target clearly.</p>
+        </div>
+        <div class="rule" data-pip="y">
+          <span class="tag"><span class="pip"></span>Rule 2 &mdash; Confidence</span>
+          <h3>Donor &lt;60% = Recommended. 60–80% = Suggested.</h3>
+          <p>Green dot means move. Yellow dot means consider. Above 80% is skipped — you can't drain a warm hub.</p>
+        </div>
+        <div class="rule" data-pip="y">
+          <span class="tag"><span class="pip"></span>Rule 3 &mdash; Dot colour</span>
+          <h3>Green for recommended, yellow for suggested.</h3>
+          <p>The pulsing dot on each card tells you instantly which ones to act on first. Skim for green, act; then yellow.</p>
+        </div>
+        <div class="rule" data-pip="b">
+          <span class="tag"><span class="pip"></span>Rule 4 &mdash; Relay</span>
+          <h3>No direct donor? Try two hops.</h3>
+          <p>X → Y → Z where X has &lt;80% util. The card shows the full relay path. Blue dot.</p>
+        </div>
+        <div class="rule" data-pip="p">
+          <span class="tag"><span class="pip"></span>Rule 5 &mdash; Activate inactive</span>
+          <h3>Pull from inactive medics in the target hub or nearby.</h3>
+          <p>Purple label "ACTIVATE INACTIVE". Last resort before escalation — only when moving from live hubs has been exhausted.</p>
+        </div>
+        <div class="rule">
+          <span class="tag"><span class="pip"></span>Rule 6 &mdash; Weekoff revoke</span>
+          <h3>Own-hub inactive = green. Nearby inactive = yellow.</h3>
+          <p>Green means a medic is on a day off in the same hub — the cleanest activation. Yellow means you'd pull from a neighbour.</p>
+        </div>
+        <div class="rule" data-pip="r">
+          <span class="tag"><span class="pip"></span>Rule 7 &mdash; Escalate</span>
+          <h3>Nothing works. Call the City Head.</h3>
+          <p>Red pulsing dot + HMO contact. You've walked the ladder. Escalation here is legitimate, not a bailout.</p>
+        </div>
+      </div>
+
+      <div class="pullquote" style="margin-top: 44px;">
+        The ladder exists so that you act without deliberating. If Rule 0 fires, look for the highest rung with a green dot, move, mark it done.
+        <cite>— The whole point of Movement rules</cite>
+      </div>
+    </section>
+
+    <section class="sec" id="ritual">
+      <div class="sec-head"><div class="sec-num">04</div><h2>Daily ritual.</h2></div>
+      <p class="lead">The Specialist Hub Shift Suggester earns its keep in the morning window. Build the routine around those hours.</p>
+
+      <div class="ritual">
+        <div class="ritual-row">
+          <span class="time">06:00</span>
+          <div>
+            <h4>First slot opens — dashboard already green?</h4>
+            <p>Open SupplyShift, log in, collapse the cities you don't own. Watch the fasting shift. Any hub flirting with 80% is a priority before 06:30.</p>
+          </div>
+          <span class="who">Ops on duty</span>
+        </div>
+        <div class="ritual-row">
+          <span class="time">06:00 &ndash; 10:00</span>
+          <div>
+            <h4>Morning window — act on every trigger.</h4>
+            <p>Fasting and S1 are your highest-stakes hours. When Rule 0 fires, walk the ladder. Don't skip. Don't call without checking the Action panel first.</p>
+          </div>
+          <span class="who">HMO</span>
+        </div>
+        <div class="ritual-row">
+          <span class="time">Throughout</span>
+          <div>
+            <h4>Glance every refresh.</h4>
+            <p>The app auto-refreshes every 30 minutes. Scan the colour strip across cities each refresh — new reds surface fast, before customers notice.</p>
+          </div>
+          <span class="who">Ops · HMO</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="flags">
+      <div class="sec-head"><div class="sec-num">05</div><h2>Red flags.</h2></div>
+      <div class="flags">
+
+        <div class="flag">
+          <div class="sig">Stale data</div>
+          <h3>The dashboard hasn't refreshed in more than 30 minutes.</h3>
+          <p>Usually a login/session expired, or the Scheduler token needs re-entering. Refresh the page. If it keeps going stale, flag it — the token may have rotated.</p>
+        </div>
+
+        <div class="flag">
+          <div class="sig">No donor suggested</div>
+          <h3>A green hub sits next to a red one and no card fires.</h3>
+          <p>Almost always a hub-interval mismatch (30-min vs 45-min) or a missing P0–P3 priority pair. Report the hub names so the rules sheet can be patched.</p>
+        </div>
+
+        <div class="flag">
+          <div class="sig">Slot-outs climbing</div>
+          <h3>Slot-outs rising on a hub you already tried to help.</h3>
+          <p>The first donor didn't arrive, or demand outpaced the move. Go back to Rule 4 (relay) or Rule 5 (activate inactive) — don't keep re-applying Rule 1.</p>
+        </div>
+
+        <div class="flag">
+          <div class="sig">Everything red</div>
+          <h3>Multiple cities red at once.</h3>
+          <p>A city-wide demand surge, not a distribution problem. Movement won't fix it. Straight to Rule 7 — escalate to City Head and start activating inactives in bulk.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="cross-link">
+      <div>
+        <div class="kicker">Next tab</div>
+        <h4>Yesterday's loss — CDL.</h4>
+        <p>Live tells you what to move now. CDL tells you what yesterday's plan actually cost, split between planning and execution loss.</p>
+      </div>
+      <a class="go" href="/cdl.html">Open CDL &rarr;</a>
+    </div>
+
+    <footer class="page-foot">
+      <div class="mark"><span class="dot"></span>Specialist Hub Shift Suggester · SupplyShift</div>
+      <div>Operations Engineering · Built with TypeScript & SQLite</div>
+    </footer>
+
+  </main>
+</div>
+
+</body>
+</html>

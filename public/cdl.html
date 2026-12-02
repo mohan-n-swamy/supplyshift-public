@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CDL — Combined Demand Loss, explained</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..900,0..100,0..1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/explainer.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="/explainer.html"><span class="dot"></span>Central Ops Toolkit</a>
+    <span class="pill">Tab two &middot; CDL</span>
+    <nav>
+      <a href="/explainer.html">Overview</a>
+      <a href="/hub-shifter.html">Specialist Hub Shift Suggester</a>
+      <a href="/cdl.html" class="current">CDL</a>
+      <a href="/same-home.html">Same Home Sweeper</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page">
+
+  <aside class="toc" aria-label="Contents">
+    <div class="toc-label">Contents</div>
+    <ol>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#what">What it does</a></li>
+      <li><a href="#how">How to use it</a></li>
+      <li><a href="#letters">The letter soup</a></li>
+      <li><a href="#losses">Planning vs execution</a></li>
+      <li><a href="#drill">Finding the biggest loss</a></li>
+      <li><a href="#ritual">Daily ritual</a></li>
+      <li><a href="#flags">Red flags</a></li>
+    </ol>
+  </aside>
+
+  <main>
+
+    <section class="hero">
+      <div class="eyebrow"><span class="bar"></span> Tab two &middot; Preassignment Demand Loss</div>
+      <h1>What yesterday's plan <em>actually cost us.</em></h1>
+      <p class="hero-sub">One number per hub: <b>Combined Demand Loss</b>. Then the interesting part — it splits that loss into two buckets so you know whether to fix the roster or fix the floor. Planning loss is a forecasting miss. Execution loss is a shrinkage problem.</p>
+      <div class="hero-meta">
+        <span><strong>URL</strong> &nbsp;<a href="https://supplyshift.ops.example.org" style="color: var(--clay); text-decoration: none;">supplyshift.ops.example.org</a> &rarr; Tab 2</span>
+        <span><strong>Audience</strong> &nbsp;City Head / HMO</span>
+        <span><strong>Used at</strong> &nbsp;09:30 review</span>
+      </div>
+    </section>
+
+    <section class="sec" id="problem">
+      <div class="sec-head"><div class="sec-num">01</div><h2>The problem.</h2></div>
+      <p class="lead dropcap">Every morning, ops has the same question: <em>yesterday went badly — was it a planning problem or an execution problem?</em> Without a way to split the two, the answer defaults to whichever side has the louder voice in the room. The roster gets blamed for a shrinkage day. The City Ops Head gets blamed for an under-rostered one. You'd have fixed the wrong thing.</p>
+      <p style="color: var(--ink-2); font-size: 17px;">CDL is the diagnostic. It reads yesterday's plan, yesterday's availability polls, and yesterday's actual demand — and tells you exactly how much demand you lost and why. When you walk into the 09:30 review, you already know where to point.</p>
+    </section>
+
+    <section class="sec" id="what">
+      <div class="sec-head"><div class="sec-num">02</div><h2>What it does.</h2></div>
+      <p class="lead">One equation. Two breakdowns. A drill-down from city to 30-minute bucket.</p>
+
+      <div class="formula">
+        <div class="big"><em>CDL</em> &nbsp;=&nbsp; max(0, &nbsp;B<sub style="font-size:0.65em;">a</sub> &nbsp;&minus;&nbsp; X<sub style="font-size:0.65em;">a</sub>)</div>
+        <span class="caption">Actual bookings minus actual medics. The demand you couldn't service after the dust settled.</span>
+      </div>
+
+      <p>CDL alone isn't enough. Two different failures produce the same number — and the fix is different for each. The view splits the loss in two:</p>
+
+      <div class="loss-compare" style="margin-top: 28px;">
+        <div class="loss-card">
+          <div class="kind">Planning loss</div>
+          <h3>We didn't plan enough medics.</h3>
+          <p>Bookings exceeded what the roster could ever have served — even if every rostered medic showed up. A forecasting or rostering miss.</p>
+          <div class="math">max(0, &nbsp; B<sub>a</sub> &minus; X<sub>n</sub>)</div>
+        </div>
+        <div class="loss-card exec">
+          <div class="kind">Execution loss</div>
+          <h3>The plan was fine, but medics didn't show.</h3>
+          <p>Enough were rostered — but shrinkage (absences, late arrivals, early leaves) meant actual headcount fell short. An operational miss.</p>
+          <div class="math">max(0, &nbsp; min(B<sub>a</sub>, X<sub>n</sub>) &minus; X<sub>a</sub>)</div>
+        </div>
+      </div>
+
+      <p style="margin-top: 28px;"><b>How to read the pair.</b> Big planning loss = tomorrow's roster needs more medics. Big execution loss = yesterday's absenteeism is the problem. The first conversation goes to rostering. The second goes to the City Operations Head — ops owns the Specialist workforce, so a no-show problem is an ops-chain problem, not a back-office one.</p>
+
+      <p style="margin-top: 16px; color: var(--ink-muted); font-size: 14px;"><em>Scope note (v1):</em> CDL covers the morning window only — 06:00 to 10:00 IST, shifts S1 + P1. Full-day coverage will follow. Availability polls started from deploy date; older days are a gap, not backfill-able.</p>
+    </section>
+
+    <section class="sec" id="how">
+      <div class="sec-head"><div class="sec-num">03</div><h2>How to use it.</h2></div>
+      <p class="lead">Four habits. Open yesterday. Read the totals. Drill the worst. Decide: roster, or City Ops Head.</p>
+
+      <h3 id="letters" style="margin-top: 12px;">The letter soup, once and for all</h3>
+      <p style="color: var(--ink-2); margin-bottom: 20px;">Seven symbols on the CDL view. Memorise the four bold ones; the rest you can look up.</p>
+
+      <table class="letters">
+        <thead>
+          <tr><th>Symbol</th><th>What it is</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="sym">X<sub>n</sub></td><td><b>Planned medics.</b> Specialists available per roster at D&minus;1 23:30 IST (or 04:00 D0 as fallback).</td></tr>
+          <tr><td class="sym">S<sub>n</sub></td><td><b>Slots.</b> Slots available for booking on D&minus;1. Invariant: <span class="eq">S<sub>n</sub> = X<sub>n</sub></span>.</td></tr>
+          <tr><td class="sym">B<sub>n</sub></td><td>Slots booked out of S<sub>n</sub>, captured at D&minus;1 23:00 IST.</td></tr>
+          <tr><td class="sym">X<sub>a</sub></td><td><b>Actual medics.</b> Number of Specialists actually available for the slot, polled at T&minus;30 min.</td></tr>
+          <tr><td class="sym">B<sub>a</sub></td><td><b>Actual bookings.</b> Bookings needing service in the slot, polled at T&minus;30 min.</td></tr>
+          <tr><td class="sym">C<sub>a</sub></td><td>Cancellations. C<sub>o</sub> (ops-side) plus C<sub>c</sub> (customer-side).</td></tr>
+          <tr><td class="sym">S<sub>r</sub></td><td>Shrinkage. Medics rostered but not present. <span class="eq">S<sub>r</sub> = X<sub>n</sub> &minus; X<sub>a</sub></span>.</td></tr>
+        </tbody>
+      </table>
+
+      <p style="margin-top: 16px; color: var(--ink-muted); font-size: 14px;"><em>Note:</em> S<sub>h</sub> (same-home pickups) is ignored in v1. Each slot is treated as independent — see the <a href="/same-home.html" style="color: var(--clay);">Same Home Sweeper</a> tab for how Northstar Ops handles same-home duplicates today.</p>
+
+      <h3 id="losses" style="margin-top: 56px;">Planning vs execution, read together</h3>
+      <p style="color: var(--ink-2);">The two columns are the point. Same CDL number can mean very different things depending on which column is carrying the weight. Read both before you act.</p>
+
+      <div class="pullquote">
+        If shrinkage is eating your CDL, the roster isn't the problem — the floor is. Moving medics doesn't fix medics who never turned up.
+        <cite>— The whole reason this view exists</cite>
+      </div>
+
+      <h3 id="drill" style="margin-top: 40px;">Finding the biggest loss — drill-down</h3>
+      <ol style="padding-left: 20px; color: var(--ink-2); margin: 16px 0 0; font-size: 16px;">
+        <li style="margin-bottom: 14px;"><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">Start at the city totals.</b><br />Yesterday's CDL, summed per city. Biggest number wins your attention.</li>
+        <li style="margin-bottom: 14px;"><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">Expand that city.</b><br />Click the chevron. You'll see each hub's CDL with planning loss and execution loss side by side.</li>
+        <li style="margin-bottom: 14px;"><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">Pick the worst hub.</b><br />Click the hub row. You'll get the 30-minute bucket drill-down — nine buckets across the 06:00–10:00 morning window.</li>
+        <li style="margin-bottom: 14px;"><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">Read the bucket shape.</b><br />A tall spike in one bucket is a local surge. A consistent tilt is a systemic roster miss.</li>
+        <li><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">Decide: roster, or City Ops Head?</b><br />Planning loss dominates → flag for tomorrow's roster. Execution loss dominates → hand it to the HMO and City Operations Head.</li>
+      </ol>
+    </section>
+
+    <section class="sec" id="ritual">
+      <div class="sec-head"><div class="sec-num">04</div><h2>Daily ritual.</h2></div>
+
+      <div class="ritual">
+        <div class="ritual-row">
+          <span class="time">09:30</span>
+          <div>
+            <h4>Ops stand-up — yesterday's CDL is on the screen.</h4>
+            <p>Open <span class="inline-code">supplyshift.ops.example.org</span>, click tab two, pick yesterday. Walk biggest-loss cities first. Decide per hub. Capture the action in the stand-up notes.</p>
+          </div>
+          <span class="who">City Head · HMO</span>
+        </div>
+        <div class="ritual-row">
+          <span class="time">23:00 · 23:30 · 04:00</span>
+          <div>
+            <h4>Snapshots run themselves.</h4>
+            <p>Cron captures plan, bookings, and availability polls. No action needed — they just need to have run for tomorrow's CDL view to be complete. If the status endpoint reports a gap, tomorrow's view will be thin.</p>
+          </div>
+          <span class="who">Automatic</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="flags">
+      <div class="sec-head"><div class="sec-num">05</div><h2>Red flags.</h2></div>
+      <div class="flags">
+
+        <div class="flag">
+          <div class="sig">Missing data</div>
+          <h3>Yesterday's view is empty or thin.</h3>
+          <p>One of the three snapshots didn't run — plan, bookings, or polls. The app's status endpoint tells you which. If polls are the gap, nothing can be backfilled; the day is lost to the view.</p>
+        </div>
+
+        <div class="flag">
+          <div class="sig">Shrinkage dominant for days</div>
+          <h3>Execution loss is the whole story, multiple days in a row.</h3>
+          <p>Not a dashboard problem, not a roster problem. Medics aren't showing up. Take it to the City Operations Head — ops owns the Specialist workforce. Don't touch the plan.</p>
+        </div>
+
+        <div class="flag">
+          <div class="sig">Planning loss same hub, same shift</div>
+          <h3>A specific hub is under-rostered at a specific bucket, day after day.</h3>
+          <p>The roster has a structural gap. Flag it for rostering — a single move will fix weeks of recurring loss.</p>
+        </div>
+
+        <div class="flag">
+          <div class="sig">No CDL but customer complaints</div>
+          <h3>Customers complained about yesterday, but CDL shows almost nothing.</h3>
+          <p>Check whether the complaints fell outside the 06:00–10:00 window. CDL v1 only covers mornings; losses in S2 are invisible until v2 lands.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="cross-link">
+      <div>
+        <div class="kicker">Next tab</div>
+        <h4>Same Home Sweeper — preventing demand loss at the source.</h4>
+        <p>CDL tells you about yesterday's loss. The Sweeper stops one cause of it before it happens: two bookings to the same home get handled by one medic, not two.</p>
+      </div>
+      <a class="go" href="/same-home.html">Open Same Home &rarr;</a>
+    </div>
+
+    <footer class="page-foot">
+      <div class="mark"><span class="dot"></span>CDL · SupplyShift</div>
+      <div>Operations Engineering · Built with TypeScript & SQLite</div>
+    </footer>
+
+  </main>
+</div>
+
+</body>
+</html>

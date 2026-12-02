@@ -1,0 +1,16 @@
+services:
+  supplyshift:
+    build: .
+    container_name: supplyshift
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "3800:3800"
+    volumes:
+      - ./data:/app/data
+    networks:
+      - proxy-net
+
+networks:
+  proxy-net:
+    external: true

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Same Home Sweeper — how it works</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..900,0..100,0..1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/explainer.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="/explainer.html"><span class="dot"></span>Central Ops Toolkit</a>
+    <span class="pill">Tab three &middot; Same Home Sweeper</span>
+    <nav>
+      <a href="/explainer.html">Overview</a>
+      <a href="/hub-shifter.html">Specialist Hub Shift Suggester</a>
+      <a href="/cdl.html">CDL</a>
+      <a href="/same-home.html" class="current">Same Home Sweeper</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page">
+
+  <aside class="toc" aria-label="Contents">
+    <div class="toc-label">Contents</div>
+    <ol>
+      <li><a href="#problem">The problem</a></li>
+      <li><a href="#what">What it does</a></li>
+      <li><a href="#how">How to use it</a></li>
+      <li><a href="#reading">Reading a sheet row</a></li>
+      <li><a href="#ritual">Daily ritual</a></li>
+      <li><a href="#flags">Red flags</a></li>
+    </ol>
+  </aside>
+
+  <main>
+
+    <section class="hero">
+      <div class="eyebrow"><span class="bar"></span> Tab three &middot; Same Home Sweeper</div>
+      <h1>One home, <em>one medic.</em> Not two.</h1>
+      <p class="hero-sub">When two bookings land on the same address, sending two medics is wasted capacity and wasted demand. The Sweeper catches those tickets automatically, writes them into a single ops sheet, and lets logistics assign one medic to handle both &mdash; preventing double allocation and reducing demand loss at the source.</p>
+      <div class="hero-meta">
+        <span><strong>Trigger</strong> &nbsp;Freshdesk &ldquo;Same Home Collection&rdquo; tickets</span>
+        <span><strong>Target</strong> &nbsp;Google Sheet &ldquo;Same Home &mdash; Manual Assignment&rdquo;</span>
+        <span><strong>Audience</strong> &nbsp;Logistics desk</span>
+      </div>
+    </section>
+
+    <section class="sec" id="problem">
+      <div class="sec-head"><div class="sec-num">01</div><h2>The problem.</h2></div>
+      <p class="lead dropcap">Two customers at the same address, booked separately &mdash; often a couple, a family, or flatmates who ordered at different times. Without intervention, two medics get dispatched. One trip is wasted, which is bad. Worse: the second medic isn't available to service a different home, so you lose real demand downstream. Same Home Sweeper is about trip efficiency &mdash; one address, one medic, one visit.</p>
+      <p style="color: var(--ink-2); font-size: 17px;">The older way was a Freshdesk group that created tickets for ops to hand-assign &mdash; but the tickets were unstructured, addresses weren't normalised, and a same-home match could sit in the queue long enough for dispatch to have already sent the second medic.</p>
+    </section>
+
+    <section class="sec" id="what">
+      <div class="sec-head"><div class="sec-num">02</div><h2>What it does.</h2></div>
+      <p class="lead">A webhook listener. Freshdesk fires on any ticket assigned to the &ldquo;Same Home Collection&rdquo; group. The Sweeper parses the ticket body, validates that the addresses really do match, and writes a single structured row into the ops sheet &mdash; sorted by collection date, ready for a logistics assignment.</p>
+
+      <div class="row-2" style="margin-top: 8px;">
+        <div>
+          <h3>What it reads</h3>
+          <p style="color: var(--ink-2);">The ticket body &mdash; extracts OMS request blocks (BLR IDs, addresses, scheduled times) from the HTML. Decodes entities. Normalises addresses so <span class="inline-code">Flat&nbsp;3A,&nbsp;Midtown</span> and <span class="inline-code">FLAT 3A  MIDTOWN</span> count as the same.</p>
+        </div>
+        <div>
+          <h3>What it writes</h3>
+          <p style="color: var(--ink-2);">A row in the Google Sheet <b>Same Home &mdash; Manual Assignment</b>: serial #, processing time, ticket ID, whether the addresses matched, scheduled slot, and a date column for the collection day.</p>
+        </div>
+      </div>
+
+      <h3 style="margin-top: 40px;">What it prevents</h3>
+      <ul style="color: var(--ink-2); padding-left: 20px; margin: 14px 0 0;">
+        <li><b>Double allocation.</b> Two medics dispatched to the same address for bookings that should have been one trip.</li>
+        <li><b>Demand loss downstream.</b> The medic you freed up now services a different home &mdash; one booking saved from slot-out.</li>
+        <li><b>Stale tickets.</b> Matches land in the sheet seconds after the Freshdesk ticket fires, not minutes later.</li>
+        <li><b>Race conditions.</b> A per-ticket mutex prevents the same match being written twice if the webhook fires twice.</li>
+      </ul>
+    </section>
+
+    <section class="sec" id="how">
+      <div class="sec-how"><div class="sec-head"><div class="sec-num">03</div><h2>How to use it.</h2></div></div>
+      <p class="lead">There's no app to open. The sheet auto-fills. Your job is to watch it, verify the match, and assign one medic.</p>
+
+      <ol style="padding-left: 20px; color: var(--ink-2); margin: 16px 0 0; font-size: 16px;">
+        <li style="margin-bottom: 16px;"><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">Keep the sheet open.</b><br />Ask your team lead for the &ldquo;Same Home &mdash; Manual Assignment&rdquo; sheet link. Pin it. Rows arrive automatically &mdash; no refresh needed.</li>
+        <li style="margin-bottom: 16px;"><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">New row appears at the top.</b><br />Most recent ticket first. Each row is one same-home pair. Check the <b>Address Match</b> column first.</li>
+        <li style="margin-bottom: 16px;"><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">Address match column.</b><br />Green / tick = addresses are identical after normalisation. Red / warning emoji = the Sweeper saw a mismatch &mdash; the two bookings might not actually be at the same home. Open the Freshdesk ticket and verify before assigning one medic.</li>
+        <li style="margin-bottom: 16px;"><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">Assign one medic.</b><br />Pick the medic you'd have sent for either booking. Put them down for both. Do this <em>before</em> dispatch otherwise automatically fires the second trip &mdash; the whole value is in being first.</li>
+        <li><b style="color: var(--ink); font-family: var(--serif); font-weight: 440; font-size: 18px;">Close the Freshdesk ticket.</b><br />The Sweeper already tags the ticket as processed. You mark it resolved once the medic is assigned.</li>
+      </ol>
+
+      <h3 id="reading" style="margin-top: 48px;">Reading a sheet row</h3>
+      <div class="row-reader" style="margin-top: 14px;">
+        <div class="header" style="grid-template-columns: 50px 1.4fr 1.2fr 1fr 1fr 0.8fr;">
+          <span>#</span>
+          <span>Processing time</span>
+          <span>Ticket ID</span>
+          <span>Addr match</span>
+          <span>Slot</span>
+          <span>Date</span>
+        </div>
+        <div class="hub-row" style="grid-template-columns: 50px 1.4fr 1.2fr 1fr 1fr 0.8fr;">
+          <span class="num" style="text-align: left;">423</span>
+          <span class="name" style="font-size: 13px;">09:42 IST</span>
+          <span class="name" style="font-size: 13px;">BLR1007421</span>
+          <span><span class="util g">✓ Match</span></span>
+          <span class="name" style="font-size: 13px;">08:00 AM</span>
+          <span class="num" style="text-align: left;">25 Apr</span>
+        </div>
+        <div class="hub-row" style="grid-template-columns: 50px 1.4fr 1.2fr 1fr 1fr 0.8fr;">
+          <span class="num" style="text-align: left;">422</span>
+          <span class="name" style="font-size: 13px;">09:39 IST</span>
+          <span class="name" style="font-size: 13px;">BLR1007419</span>
+          <span><span class="util r">⚠ Mismatch</span></span>
+          <span class="name" style="font-size: 13px;">10:30 AM</span>
+          <span class="num" style="text-align: left;">25 Apr</span>
+        </div>
+      </div>
+
+      <p style="color: var(--ink-muted); font-size: 14px; margin-top: 16px;">Row 423 is safe to assign one medic. Row 422 needs the Freshdesk ticket opened and the two addresses verified before deciding &mdash; addresses are close enough that Freshdesk grouped them, but the Sweeper's normaliser saw a real difference.</p>
+    </section>
+
+    <section class="sec" id="ritual">
+      <div class="sec-head"><div class="sec-num">04</div><h2>Daily ritual.</h2></div>
+
+      <div class="ritual">
+        <div class="ritual-row">
+          <span class="time">Throughout</span>
+          <div>
+            <h4>Sheet open, eyes on top row.</h4>
+            <p>No schedule. Tickets fire when they fire. The logistics desk owns the sheet and acts as rows appear. Assign fast &mdash; the value is catching the pair before the second medic is dispatched.</p>
+          </div>
+          <span class="who">Logistics desk</span>
+        </div>
+        <div class="ritual-row">
+          <span class="time">End of shift</span>
+          <div>
+            <h4>Tally saved medic-trips.</h4>
+            <p>Count rows assigned as same-home. Each one is a trip saved and a booking elsewhere that didn't slot-out. Feed the number into the daily ops report.</p>
+          </div>
+          <span class="who">Logistics desk · HMO</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="flags">
+      <div class="sec-head"><div class="sec-num">05</div><h2>Red flags.</h2></div>
+      <div class="flags">
+
+        <div class="flag">
+          <div class="sig">Sheet not filling</div>
+          <h3>No new rows for a whole shift.</h3>
+          <p>Either the webhook is down or the Freshdesk rule that routes tickets to the Same Home Collection group has broken. Check with the freshdesk admin first, then the dev team.</p>
+        </div>
+
+        <div class="flag">
+          <div class="sig">Mismatch warnings all day</div>
+          <h3>Every row shows &ldquo;⚠ Mismatch&rdquo;.</h3>
+          <p>The address normaliser may be miscalibrated for a recent address format change (e.g. new pincode structure). Flag a few example rows &mdash; the parser can be patched in an hour.</p>
+        </div>
+
+        <div class="flag">
+          <div class="sig">Duplicate rows</div>
+          <h3>Same ticket ID appears twice.</h3>
+          <p>Shouldn't happen &mdash; the per-ticket mutex prevents it. If it does, the mutex got cleared by a restart. Flag the duplicate ticket IDs so they can be investigated; don't double-assign.</p>
+        </div>
+
+        <div class="flag">
+          <div class="sig">Assignment too late</div>
+          <h3>You saw the row but dispatch already sent two medics.</h3>
+          <p>The Sweeper caught it; the assignment didn't land fast enough. Note the ticket ID &mdash; if this pattern repeats, the logistics desk needs a notification, not just a sheet.</p>
+        </div>
+
+      </div>
+    </section>
+
+    <div class="cross-link">
+      <div>
+        <div class="kicker">Back to the other tabs</div>
+        <h4>Specialist Hub Shift Suggester &amp; CDL.</h4>
+        <p>Same Home Sweeper stops one cause of demand loss at the source. Specialist Hub Shift Suggester moves medics in real time; CDL tells you what yesterday cost.</p>
+      </div>
+      <a class="go" href="/explainer.html">Overview &rarr;</a>
+    </div>
+
+    <footer class="page-foot">
+      <div class="mark"><span class="dot"></span>Same Home Sweeper</div>
+      <div>Operations Engineering · Built with TypeScript & SQLite</div>
+    </footer>
+
+  </main>
+</div>
+
+</body>
+</html>

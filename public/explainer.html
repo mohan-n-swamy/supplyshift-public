@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SupplyShift &amp; Central Ops toolkit — explainer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,300..900,0..100,0..1&family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="/explainer.css" />
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="wordmark" href="/explainer.html"><span class="dot"></span>Central Ops Toolkit</a>
+    <span class="pill">Northstar Ops</span>
+    <nav>
+      <a href="/explainer.html" class="current">Overview</a>
+      <a href="/hub-shifter.html">Specialist Hub Shift Suggester</a>
+      <a href="/cdl.html">CDL</a>
+      <a href="/same-home.html">Same Home Sweeper</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page single">
+  <main>
+
+    <section class="hero" style="max-width: 960px;">
+      <div class="eyebrow"><span class="bar"></span> Central Operations &middot; Northstar Ops</div>
+      <h1>Three tools, built on the floor, to run the <em>supply side</em> of the business.</h1>
+      <p class="hero-sub">A control room for medic capacity (Specialist Hub Shift Suggester), a morning post-mortem for yesterday's demand loss (CDL), and an automation that turns two-booking same-home pickups into one medic trip (Same Home Sweeper). This is the index — start here, then open the tab you need.</p>
+      <div class="hero-meta">
+        <span><strong>Engineered by</strong>&nbsp; Operations Engineering &middot; Northstar Ops</span>
+        <span><strong>Coded on</strong> &nbsp;Claude Code</span>
+        <span><strong>Live at</strong> &nbsp;<a href="https://supplyshift.ops.example.org" style="color: var(--clay); text-decoration: none;">supplyshift.ops.example.org</a></span>
+      </div>
+    </section>
+
+    <section class="sec" id="context">
+      <div class="sec-head"><div class="sec-num">00</div><h2>The context.</h2></div>
+      <p class="lead dropcap">Northstar Ops runs Specialist home collection across five cities and hundreds of hubs. Every day, thousands of appointments slot into a moving roster. Three questions decide whether the day runs well: <em>where should medics be right now?</em>, <em>what did yesterday actually cost us?</em>, and <em>are we sending one medic when we could have sent none?</em> This toolkit exists so operations can answer each of those, fast, without a spreadsheet of their own.</p>
+      <p style="color: var(--ink-2); font-size: 17px;">Each tab below is its own tool with its own UI, its own data source, and its own daily ritual. Read the one you're about to use. Share the link that fits the room you're in.</p>
+    </section>
+
+    <section class="sec">
+      <div class="sec-head"><div class="sec-num">01</div><h2>The three tabs.</h2></div>
+      <div class="split" style="grid-template-columns: repeat(3, 1fr);">
+
+        <a class="view-card" href="/hub-shifter.html">
+          <span class="tab">Tab one</span>
+          <h3>Specialist Hub Shift Suggester.</h3>
+          <p>What to move, right now. Per hub, per shift — slots, bookings, utilization, slot-outs. Movement rules tell you who to move from where.</p>
+          <div class="for"><b>Used during:</b> the shift, live</div>
+          <span class="arrow">Open this tab &rarr;</span>
+        </a>
+
+        <a class="view-card muted" href="/cdl.html">
+          <span class="tab">Tab two</span>
+          <h3>CDL &mdash; Combined Demand Loss.</h3>
+          <p>What yesterday cost. Splits loss into <em>planning loss</em> (under-rostered) and <em>execution loss</em> (shrinkage — medics didn't turn up).</p>
+          <div class="for"><b>Used during:</b> the 09:30 morning review</div>
+          <span class="arrow">Open this tab &rarr;</span>
+        </a>
+
+        <a class="view-card" href="/same-home.html">
+          <span class="tab">Tab three</span>
+          <h3>Same Home Sweeper.</h3>
+          <p>When two bookings go to the same home, one medic should handle both. The Sweeper catches these tickets automatically and routes them into an ops sheet for assignment.</p>
+          <div class="for"><b>Used during:</b> throughout the day, Freshdesk-driven</div>
+          <span class="arrow">Open this tab &rarr;</span>
+        </a>
+
+      </div>
+    </section>
+
+    <section class="sec" id="daily">
+      <div class="sec-head"><div class="sec-num">02</div><h2>Who uses what, when.</h2></div>
+      <p class="lead">Each tool has a role and a moment. If you know when to open what, you've got the whole system.</p>
+
+      <div class="ritual">
+        <div class="ritual-row">
+          <span class="time">06:00 &ndash; 22:30</span>
+          <div>
+            <h4>Specialist Hub Shift Suggester</h4>
+            <p>Open from first slot of the day, keep it open through the shift. The dashboard auto-refreshes every 30 minutes. Act on every Rule 0 trigger.</p>
+          </div>
+          <span class="who">Ops · HMO</span>
+        </div>
+        <div class="ritual-row">
+          <span class="time">throughout</span>
+          <div>
+            <h4>Same Home Sweeper</h4>
+            <p>No UI to open — tickets auto-populate the ops sheet whenever a Freshdesk Same Home Collection ticket fires. Check the sheet between hub moves.</p>
+          </div>
+          <span class="who">Logistics desk</span>
+        </div>
+        <div class="ritual-row">
+          <span class="time">09:30</span>
+          <div>
+            <h4>CDL</h4>
+            <p>The morning review. Open yesterday's CDL. Find the biggest-loss city, decide per hub whether it's a roster conversation or a City Operations Head conversation.</p>
+          </div>
+          <span class="who">City Head · HMO</span>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-foot">
+      <div class="mark"><span class="dot"></span>Central Ops Toolkit · Northstar Ops</div>
+      <div>Operations Engineering · Built with TypeScript & SQLite</div>
+    </footer>
+
+  </main>
+</div>
+
+</body>
+</html>

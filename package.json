@@ -1,0 +1,27 @@
+{
+  "name": "supplyshift-public",
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "Field Workforce Shift-Rostering, 15-Minute Slot Capacity, Cross-Hub Movement Suggester & Overbooking Loss Control Tower",
+  "main": "dist/server.js",
+  "scripts": {
+    "build": "tsc",
+    "dev": "ts-node src/server.ts",
+    "start": "node dist/server.js",
+    "lint": "tsc --noEmit",
+    "demo": "ts-node src/demo.ts",
+    "test": "ts-node src/__tests__/auth-and-jobs.test.ts && ts-node src/dashboard.test.ts && ts-node src/history/derive.test.ts && ts-node src/overbookings.test.ts"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.9.0",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/express": "^4.17.21",
+    "@types/node": "^22.13.10",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.2"
+  }
+}
