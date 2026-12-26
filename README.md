@@ -1,5 +1,7 @@
 # SupplyShift — Workforce Capacity, Slot Overbooking & Shift Movement Tower
 
+[![Start](https://github.com/mohan-n-swamy/supplyshift-public/actions/workflows/start.yml/badge.svg)](https://github.com/mohan-n-swamy/supplyshift-public/actions/workflows/start.yml)
+
 A TypeScript and SQLite operations control tower for multi-hub field workforces that detects 15-minute slot overbookings, recommends donor-hub staff transfers, credits same-address order batching, and attributes plan-vs-actual Combined Demand Loss (CDL).
 
 ![SupplyShift — Workforce Capacity, Slot Overbooking & Shift Movement Tower Overview](docs/screens/overview.png)
@@ -18,17 +20,19 @@ Field operations teams lose orders every morning when customer bookings cluster 
 - Append-only SQLite snapshot scheduler (`plan_snapshots`, `availability_polls`, `demand_snapshots`) with 1-hour stale-lock recovery (`src/jobs/job-runs.ts`).
 - Per-30-minute bucket Combined Demand Loss (`CDL(t) = max(0, Ba(t) - Xa(t))`) derivation engine (`src/history/derive.ts`).
 
-## Quickstart (Under 5 Minutes)
+## Quickstart
 
 ```bash
-git clone https://github.com/mohan-n-swamy/supplyshift-public.git
-cd supplyshift-public
-cp .env.example .env
-npm install
-npm run demo      # zero-credential synthetic hub movement & overbooking simulation
-npm test          # runs all 4 TypeScript test suites (auth/locks, slots, CDL history, overbookings)
-npm run lint      # strict TypeScript typecheck (tsc --noEmit)
+git clone https://github.com/mohan-n-swamy/supplyshift-public.git && cd supplyshift-public && make start
 ```
+
+When it works, you see the synthetic hub movement simulation output, all four TypeScript test suites pass, and `tsc --noEmit` exit with zero errors.
+
+Prerequisites: Node.js 20+, `npm`, `make`.
+
+Next:
+- Launch the Express API and control-room UI on `http://localhost:3800` (or the `PORT` in `.env`): `npm run dev`
+- Run with Docker Compose (create the external `proxy-net` network once first): `docker network create proxy-net && docker compose up -d`
 
 ## Configure for Your Organization
 
