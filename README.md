@@ -1,5 +1,7 @@
 # SupplyShift — Workforce Capacity, Slot Overbooking & Shift Movement Tower
 
+[![Start](https://github.com/mohan-n-swamy/supplyshift-public/actions/workflows/start.yml/badge.svg)](https://github.com/mohan-n-swamy/supplyshift-public/actions/workflows/start.yml)
+
 A TypeScript and SQLite operations control tower for multi-hub field workforces that detects 15-minute slot overbookings, recommends donor-hub staff transfers, credits same-address order batching, and attributes plan-vs-actual Combined Demand Loss (CDL).
 
 ![SupplyShift — Workforce Capacity, Slot Overbooking & Shift Movement Tower Overview](docs/screens/overview.png)
